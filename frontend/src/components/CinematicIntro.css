@@ -1,0 +1,542 @@
+/* ==========================================================================
+   HireHaat Cinematic Opening Experience (Logo Intro -> Radar Location -> Home)
+   Palette: Deep Charcoal (#0B0B0D / #111111), Bold Yellow (#FACC15), White
+   ========================================================================== */
+
+.cx-intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: radial-gradient(circle at 50% 42%, #18181D 0%, #0B0B0D 72%);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cx-intro-overlay.scene-reveal {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+/* Skip Intro Control */
+.intro-skip-btn {
+  position: fixed;
+  top: 22px;
+  right: 24px;
+  z-index: 2010;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #E5E7EB;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.intro-skip-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+/* --------------------------------------------------------------------------
+   SCENE 1: HIREHAAT LOGO INTRO
+   -------------------------------------------------------------------------- */
+.intro-scene-logo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: introLogoEnter 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.intro-logo-halo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 280px;
+  height: 280px;
+  transform: translate(-50%, -55%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(250, 204, 21, 0.24) 0%,
+    rgba(250, 204, 21, 0) 68%
+  );
+  filter: blur(18px);
+  pointer-events: none;
+  animation: introGlowPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes introLogoEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes introGlowPulse {
+  0%, 100% {
+    opacity: 0.7;
+    transform: translate(-50%, -55%) scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -55%) scale(1.06);
+  }
+}
+
+.intro-logo-lockup {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.intro-logo-hire {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 52px;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -1.8px;
+  line-height: 1;
+}
+
+.intro-logo-haat {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 38px;
+  font-weight: 800;
+  color: #111111;
+  background: #FACC15;
+  padding: 5px 15px;
+  border-radius: 12px;
+  letter-spacing: -1px;
+  line-height: 1.08;
+  box-shadow: 0 10px 30px rgba(250, 204, 21, 0.35);
+}
+
+.intro-logo-tagline {
+  position: relative;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  color: #9CA3AF;
+  opacity: 0;
+  animation: introFadeUp 0.6s ease 0.38s forwards;
+}
+
+@keyframes introFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   SCENE 2: LOCATION RADAR & PIN DROP ANIMATION
+   -------------------------------------------------------------------------- */
+.intro-scene-location {
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: introFadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.intro-radar-stage {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.intro-radar-svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(250, 204, 21, 0.08) 0%,
+    rgba(255, 255, 255, 0.02) 60%,
+    transparent 72%
+  );
+}
+
+/* Rotating Radar Beam */
+.intro-radar-sweep {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(250, 204, 21, 0.28) 0deg,
+    rgba(250, 204, 21, 0.05) 45deg,
+    transparent 90deg,
+    transparent 360deg
+  );
+  animation: radarSpin 3.6s linear infinite;
+  pointer-events: none;
+}
+
+.intro-radar-sweep.is-scanning {
+  animation-duration: 1.8s;
+}
+
+@keyframes radarSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Expanding Ripples */
+.intro-ripple {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(250, 204, 21, 0.5);
+  transform: translate(-50%, -50%) scale(0.8);
+  opacity: 0;
+  pointer-events: none;
+  animation: radarRipple 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.intro-ripple.r2 { animation-delay: 0.9s; }
+.intro-ripple.r3 { animation-delay: 1.8s; }
+
+@keyframes radarRipple {
+  0% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.9);
+  }
+}
+
+/* Center Pin Drop */
+.intro-pin-drop {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -56%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: pinDropBounce 0.85s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+@keyframes pinDropBounce {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -170%) scale(0.75);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -48%) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -56%) scale(1);
+  }
+}
+
+.intro-pin-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #FACC15;
+  color: #111111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 8px rgba(250, 204, 21, 0.18),
+              0 14px 30px rgba(0, 0, 0, 0.45);
+}
+
+.intro-pin-shadow {
+  width: 24px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  margin-top: 6px;
+  filter: blur(2px);
+}
+
+/* Copy & Controls */
+.intro-location-copy {
+  width: 100%;
+}
+
+.intro-status-heading {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 25px;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.6px;
+  margin-bottom: 8px;
+}
+
+.intro-status-sub {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  color: #9CA3AF;
+  line-height: 1.5;
+  margin-bottom: 22px;
+}
+
+.intro-confirmed-block {
+  animation: introFadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.intro-delivering-kicker {
+  display: inline-block;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #FACC15;
+  margin-bottom: 6px;
+}
+
+.intro-detected-area {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.7px;
+  margin-bottom: 6px;
+}
+
+.intro-detected-address {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: #9CA3AF;
+  line-height: 1.45;
+  margin-bottom: 22px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.intro-error-note {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: #FDE047;
+  margin-bottom: 16px;
+}
+
+.intro-action-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.intro-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #FACC15;
+  color: #111111;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(250, 204, 21, 0.28);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.intro-btn-primary:hover {
+  background: #FDE047;
+  transform: translateY(-1px);
+}
+
+.intro-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 11px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.intro-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+/* Manual Fallback Panel */
+.intro-manual-panel {
+  margin-top: 20px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  text-align: left;
+  animation: introFadeUp 0.25s ease;
+}
+
+.intro-manual-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.intro-manual-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(17, 17, 17, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: #FFFFFF;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  outline: none;
+}
+
+.intro-manual-input:focus {
+  border-color: #FACC15;
+}
+
+.intro-manual-submit {
+  background: #FACC15;
+  color: #111111;
+  border: none;
+  border-radius: 8px;
+  padding: 0 16px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.intro-locality-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.intro-locality-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #E5E7EB;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.intro-locality-chip:hover,
+.intro-locality-chip.is-active {
+  background: #FACC15;
+  border-color: #FACC15;
+  color: #111111;
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   REDUCED MOTION ACCESSIBILITY
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .cx-intro-overlay,
+  .intro-scene-logo,
+  .intro-logo-halo,
+  .intro-logo-tagline,
+  .intro-scene-location,
+  .intro-radar-sweep,
+  .intro-ripple,
+  .intro-pin-drop,
+  .intro-confirmed-block,
+  .intro-manual-panel {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .intro-logo-tagline {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE BREAKPOINTS
+   -------------------------------------------------------------------------- */
+@media (max-width: 600px) {
+  .intro-logo-hire {
+    font-size: 40px;
+  }
+
+  .intro-logo-haat {
+    font-size: 29px;
+    padding: 4px 12px;
+  }
+
+  .intro-radar-stage {
+    width: 196px;
+    height: 196px;
+    margin-bottom: 18px;
+  }
+
+  .intro-status-heading,
+  .intro-detected-area {
+    font-size: 22px;
+  }
+
+  .intro-btn-primary,
+  .intro-btn-secondary {
+    width: 100%;
+  }
+}

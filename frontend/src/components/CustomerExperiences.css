@@ -1,0 +1,421 @@
+/* ==========================================================================
+   HireHaat "Real Stories. Happy Homes." — Swipeable Customer Experiences
+   Palette: Crisp White (#FFFFFF), Charcoal (#111111), Bold Yellow (#FACC15)
+   ========================================================================== */
+
+.customer-experiences-section {
+  background: #FFFFFF;
+  padding: 68px 0 76px;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.cx-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* --------------------------------------------------------------------------
+   HEADER
+   -------------------------------------------------------------------------- */
+.cx-header {
+  text-align: center;
+  max-width: 620px;
+  margin: 0 auto 28px;
+}
+
+.cx-kicker-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.cx-kicker {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #111111;
+  background: #FEF9C3;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.cx-sample-badge {
+  font-family: 'Inter', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #52525B;
+  background: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.cx-heading {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  color: #111111;
+  line-height: 1.15;
+  margin-bottom: 8px;
+}
+
+.cx-subtitle {
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  color: #6B7280;
+  line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   SWIPEABLE & DRAGGABLE PORTRAIT CAROUSEL
+   -------------------------------------------------------------------------- */
+.cx-carousel-shell {
+  position: relative;
+  max-width: 1020px;
+  margin: 0 auto 14px;
+}
+
+.cx-stage-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(250, 204, 21, 0.14) 0%,
+    rgba(255, 255, 255, 0) 68%
+  );
+  pointer-events: none;
+}
+
+.cx-portraits-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  padding: 32px 44px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  /* Allow vertical page scroll while supporting horizontal touch swipe */
+  touch-action: pan-x pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  /* Soft fade on horizontal edges */
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000000 6%,
+    #000000 94%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000000 6%,
+    #000000 94%,
+    transparent 100%
+  );
+}
+
+.cx-portraits-track::-webkit-scrollbar {
+  display: none;
+}
+
+.cx-portraits-track.is-dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
+.cx-portrait-btn {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #FFFFFF;
+  background: #E5E7EB;
+  cursor: pointer;
+  transform: translateY(var(--offset-y, 0px)) scale(1);
+  opacity: 0.7;
+  filter: saturate(0.84);
+  box-shadow: 0 8px 20px rgba(17, 17, 17, 0.12);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 0.25s ease,
+              filter 0.25s ease,
+              border-color 0.25s ease,
+              box-shadow 0.3s ease;
+  animation: cxFloat 5.5s ease-in-out var(--float-delay, 0s) infinite;
+  outline: none;
+}
+
+.cx-portraits-track.is-dragging .cx-portrait-btn {
+  cursor: grabbing;
+}
+
+@keyframes cxFloat {
+  0%, 100% {
+    margin-top: 0px;
+  }
+  50% {
+    margin-top: -5px;
+  }
+}
+
+.cx-portrait-btn:hover,
+.cx-portrait-btn:focus-visible {
+  opacity: 1;
+  filter: saturate(1);
+  transform: translateY(var(--offset-y, 0px)) scale(1.1);
+  z-index: 6;
+}
+
+.cx-portrait-btn.is-selected {
+  opacity: 1;
+  filter: saturate(1);
+  border-color: #FACC15;
+  border-width: 3.5px;
+  transform: translateY(0px) scale(1.24);
+  z-index: 10;
+  box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.26),
+              0 16px 32px rgba(17, 17, 17, 0.22);
+}
+
+.cx-portrait-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* --------------------------------------------------------------------------
+   ACTIVE TESTIMONIAL DISPLAY (Clean Open Layout, Fade + Slide Transition)
+   -------------------------------------------------------------------------- */
+.cx-testimonial-wrapper {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.cx-testimonial-card {
+  background: transparent;
+  color: #111111;
+  border-radius: 0;
+  padding: 16px 24px 8px;
+  box-shadow: none;
+  border: none;
+  text-align: center;
+  animation: cxTestimonialIn 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes cxTestimonialIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cx-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.cx-quote-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #FEF9C3;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cx-meta-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.cx-service-tag {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #111111;
+  background: #FACC15;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.cx-customer-name-pill {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4B5563;
+  background: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  padding: 4px 11px;
+  border-radius: 999px;
+}
+
+.cx-quote-text {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #111111;
+  letter-spacing: -0.25px;
+  margin-bottom: 22px;
+}
+
+.cx-card-footer {
+  padding-top: 4px;
+  border-top: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.cx-step-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cx-step-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  color: #111111;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.cx-step-btn:hover {
+  background: #111111;
+  color: #FFFFFF;
+  border-color: #111111;
+}
+
+.cx-step-counter {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6B7280;
+  min-width: 46px;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   REDUCED MOTION ACCESSIBILITY
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .cx-portrait-btn,
+  .cx-testimonial-card {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .cx-portraits-track {
+    scroll-behavior: auto;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE BREAKPOINTS (Tablet Portrait/Landscape & Mobile)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .cx-portraits-track {
+    gap: 34px;
+    padding: 28px 32px;
+  }
+}
+
+@media (max-width: 900px) {
+  .cx-heading {
+    font-size: 29px;
+  }
+
+  .cx-portraits-track {
+    gap: 24px;
+    padding: 26px 24px;
+  }
+
+  .cx-portrait-btn {
+    width: 64px;
+    height: 64px;
+    --offset-y: 0px;
+    animation: none;
+  }
+
+  .cx-portrait-btn.is-selected {
+    transform: translateY(0) scale(1.2);
+  }
+
+  .cx-quote-text {
+    font-size: 18.5px;
+  }
+}
+
+@media (max-width: 600px) {
+  .customer-experiences-section {
+    padding: 48px 0 56px;
+  }
+
+  .cx-heading {
+    font-size: 25px;
+  }
+
+  .cx-portraits-track {
+    gap: 18px;
+    padding: 22px 18px;
+    cursor: default;
+  }
+
+  .cx-portrait-btn {
+    width: 56px;
+    height: 56px;
+  }
+
+  .cx-portrait-btn.is-selected {
+    transform: translateY(0) scale(1.18);
+  }
+
+  .cx-testimonial-card {
+    padding: 14px 12px 8px;
+  }
+
+  .cx-quote-text {
+    font-size: 16.5px;
+    margin-bottom: 18px;
+  }
+}

@@ -1,0 +1,265 @@
+/* ==========================================================================
+   HireHaat Split-Screen Authentication Layout
+   Palette: Deep Charcoal (#111111), Bold Yellow (#FACC15), Crisp White (#FFFFFF)
+   ========================================================================== */
+
+.auth-split-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  background: #FFFFFF;
+}
+
+/* --------------------------------------------------------------------------
+   LEFT VISUAL SHOWCASE PANEL
+   -------------------------------------------------------------------------- */
+.auth-visual-panel {
+  position: relative;
+  background: #111111;
+  color: #FFFFFF;
+  overflow: hidden;
+  display: flex;
+}
+
+.auth-visual-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 22%;
+  transform: scale(1.02);
+}
+
+.auth-visual-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(17, 17, 17, 0.72) 0%,
+    rgba(17, 17, 17, 0.45) 45%,
+    rgba(17, 17, 17, 0.94) 100%
+  );
+}
+
+.auth-visual-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 40px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.auth-brand-link,
+.auth-mobile-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  width: fit-content;
+}
+
+.auth-brand-hire {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.9px;
+}
+
+.auth-brand-hire.dark {
+  color: #111111;
+  font-size: 24px;
+}
+
+.auth-brand-haat {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: #111111;
+  background: #FACC15;
+  padding: 3px 9px;
+  border-radius: 7px;
+  letter-spacing: -0.4px;
+  line-height: 1.1;
+}
+
+.auth-visual-copy {
+  max-width: 460px;
+}
+
+.auth-visual-tag {
+  display: inline-block;
+  background: #FACC15;
+  color: #111111;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 5px 11px;
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+
+.auth-visual-heading {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.14;
+  color: #FFFFFF;
+  margin-bottom: 12px;
+}
+
+.auth-visual-desc {
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #D1D5DB;
+  margin-bottom: 24px;
+}
+
+.auth-visual-highlights {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-visual-highlights li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #F3F4F6;
+}
+
+.auth-hl-icon {
+  color: #FACC15;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   RIGHT FORM PANEL
+   -------------------------------------------------------------------------- */
+.auth-form-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 28px 40px 44px;
+  background: #FFFFFF;
+  overflow-y: auto;
+}
+
+.auth-form-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.auth-back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #374151;
+  text-decoration: none;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid #E5E7EB;
+  background: #F9FAFB;
+  transition: all 0.16s ease;
+}
+
+.auth-back-home:hover {
+  color: #111111;
+  border-color: #111111;
+  background: #FFFFFF;
+}
+
+.auth-mobile-brand {
+  display: none;
+}
+
+.auth-form-container {
+  width: 100%;
+  max-width: 430px;
+  margin: auto;
+  animation: authFormIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes authFormIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-form-header {
+  margin-bottom: 24px;
+}
+
+.auth-form-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  color: #111111;
+  line-height: 1.18;
+  margin-bottom: 6px;
+}
+
+.auth-form-subtitle {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  color: #6B7280;
+  line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE BREAKPOINTS
+   -------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .auth-split-page {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-visual-panel {
+    display: none;
+  }
+
+  .auth-mobile-brand {
+    display: inline-flex;
+  }
+
+  .auth-form-panel {
+    padding: 22px 24px 40px;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-form-panel {
+    padding: 18px 18px 34px;
+  }
+
+  .auth-form-title {
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-form-container {
+    animation: none;
+  }
+}

@@ -1,0 +1,358 @@
+/* ==========================================================================
+   HireHaat Floating Bottom Navigation Bar (Urban Company Inspired)
+   Palette: Bold Yellow (#FACC15), Deep Charcoal (#111111), Crisp White (#FFFFFF)
+   ========================================================================== */
+
+:root {
+  --float-yellow: #FACC15;
+  --float-yellow-light: #FEF9C3;
+  --float-yellow-dark: #854D0E;
+  --float-charcoal: #111111;
+  --float-gray-muted: #6B7280;
+  --float-border: rgba(229, 231, 235, 0.9);
+}
+
+/* --------------------------------------------------------------------------
+   OUTER CONTAINER (Fixed at bottom center)
+   -------------------------------------------------------------------------- */
+.floating-nav-container {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none; /* children enable pointer events */
+  user-select: none;
+  max-width: calc(100vw - 32px);
+  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Dim & lower floating nav when interacting with spotlight cards so it never obscures card CTA buttons */
+body:has(.spotlight-stage:hover) .floating-nav-container {
+  opacity: 0.2;
+  transform: translateX(-50%) translateY(12px);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   MAIN FLOATING PILL
+   -------------------------------------------------------------------------- */
+.floating-nav-pill {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--float-border);
+  border-radius: 9999px;
+  padding: 6px 8px;
+  box-shadow: 0 16px 38px rgba(17, 17, 17, 0.12),
+              0 3px 10px rgba(0, 0, 0, 0.04);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.22s ease;
+}
+
+.floating-nav-pill:hover {
+  box-shadow: 0 20px 44px rgba(17, 17, 17, 0.16),
+              0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* --------------------------------------------------------------------------
+   INDIVIDUAL CATEGORY ITEMS
+   -------------------------------------------------------------------------- */
+.floating-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  padding: 8px 16px;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4B5563;
+  cursor: pointer;
+  white-space: nowrap;
+  letter-spacing: -0.2px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  outline: none;
+}
+
+.floating-nav-item:hover {
+  background: rgba(243, 244, 246, 0.85);
+  color: var(--float-charcoal);
+  transform: translateY(-1px);
+}
+
+.floating-nav-item:active {
+  transform: scale(0.97);
+}
+
+/* Icon Wrapper */
+.floating-icon-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.floating-item-icon {
+  color: #6B7280;
+  transition: color 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.floating-nav-item:hover .floating-item-icon {
+  color: var(--float-charcoal);
+  transform: scale(1.08);
+}
+
+.floating-item-label {
+  transition: color 0.18s ease;
+}
+
+/* Active State with Yellow Accent */
+.floating-nav-item.is-active {
+  background: var(--float-yellow-light);
+  border-color: rgba(250, 204, 21, 0.6);
+  color: var(--float-charcoal);
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(250, 204, 21, 0.25);
+}
+
+.floating-nav-item.is-active .floating-item-icon {
+  color: var(--float-charcoal);
+  transform: scale(1.05);
+}
+
+/* Yellow dot on active icon */
+.active-dot-accent {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--float-yellow);
+  box-shadow: 0 0 0 1.5px #FFFFFF;
+}
+
+/* Chevron indicator for subcategories */
+.subcat-expand-chevron {
+  color: #9CA3AF;
+  transition: transform 0.2s ease, color 0.15s ease;
+  margin-left: -2px;
+}
+
+.floating-nav-item.is-active .subcat-expand-chevron {
+  color: var(--float-charcoal);
+}
+
+.subcat-expand-chevron.open {
+  transform: rotate(180deg);
+}
+
+/* --------------------------------------------------------------------------
+   SUBCATEGORIES DRAWER (Displays Painting inside Repairing & Maintenance)
+   -------------------------------------------------------------------------- */
+.floating-subcategories-bar {
+  pointer-events: auto;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--float-border);
+  border-radius: 16px;
+  padding: 10px 14px;
+  box-shadow: 0 12px 32px rgba(17, 17, 17, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: floatDrawerRise 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 580px;
+  width: 100%;
+}
+
+@keyframes floatDrawerRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.subcategories-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.subcategories-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--float-gray-muted);
+}
+
+.subcategories-close-btn {
+  background: none;
+  border: none;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--float-gray-muted);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: color 0.15s;
+}
+
+.subcategories-close-btn:hover {
+  color: var(--float-charcoal);
+}
+
+.subcategories-chips-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+
+.subcategories-chips-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.subcat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #F9FAFB;
+  border: 1px solid rgba(229, 231, 235, 0.9);
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--float-charcoal);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.subcat-chip:hover {
+  background: #F3F4F6;
+  border-color: #D1D5DB;
+  transform: translateY(-1px);
+}
+
+.subcat-chip.is-selected {
+  background: var(--float-yellow-light);
+  border-color: var(--float-yellow);
+  color: var(--float-charcoal);
+  font-weight: 700;
+}
+
+.subcat-check-icon {
+  color: var(--float-charcoal);
+}
+
+.subcat-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  background: var(--float-yellow);
+  color: var(--float-charcoal);
+  padding: 1.5px 6px;
+  border-radius: 10px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE DESIGN (Desktop, Tablet, Mobile)
+   -------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .floating-nav-container {
+    bottom: 22px;
+  }
+
+  .floating-nav-item {
+    padding: 7px 12px;
+    font-size: 12.5px;
+    gap: 6px;
+  }
+
+  .floating-item-icon {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+@media (max-width: 680px) {
+  .floating-nav-container {
+    bottom: 14px;
+    max-width: calc(100vw - 20px);
+    width: auto;
+  }
+
+  .floating-nav-pill {
+    padding: 4px 6px;
+    gap: 3px;
+  }
+
+  .floating-nav-item {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    gap: 5px;
+  }
+
+  .floating-item-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .subcat-expand-chevron {
+    display: none;
+  }
+
+  .floating-subcategories-bar {
+    max-width: calc(100vw - 24px);
+    padding: 8px 10px;
+  }
+
+  .subcat-chip {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  .floating-nav-pill {
+    padding: 4px;
+    gap: 2px;
+  }
+
+  .floating-nav-item {
+    padding: 6px 8px;
+    font-size: 10.5px;
+    gap: 4px;
+  }
+
+  .floating-item-icon {
+    width: 15px;
+    height: 15px;
+  }
+}

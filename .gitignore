@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Session and test credentials
+cookies.txt
+login.json
+register.json
+
+# Build files
+dist/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Private provider verification documents
+backend/uploads/provider-documents/*
+!backend/uploads/provider-documents/.gitkeep

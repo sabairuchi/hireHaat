@@ -1,0 +1,342 @@
+/* ==========================================================================
+   HireHaat "Become a Service Partner" Full-Width Promotional Section
+   Palette: Deep Charcoal (#111111), Bold Yellow (#FACC15), Crisp White (#FFFFFF)
+   ========================================================================== */
+
+.become-partner-section {
+  position: relative;
+  width: 100%;
+  background: #410136;
+  color: #FFFFFF;
+  padding: 72px 0;
+  overflow: hidden;
+}
+
+.bp-ambient-glow {
+  position: absolute;
+  top: -120px;
+  right: 4%;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+      rgba(250, 204, 21, 0.16) 0%,
+      rgba(250, 204, 21, 0) 70%);
+  pointer-events: none;
+}
+
+.bp-container {
+  position: relative;
+  z-index: 2;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: 48px;
+}
+
+/* --------------------------------------------------------------------------
+   LEFT COLUMN: CONTENT & CTA
+   -------------------------------------------------------------------------- */
+.bp-content-col {
+  max-width: 540px;
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.6s ease, transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.become-partner-section.is-visible .bp-content-col {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.bp-kicker {
+  display: inline-block;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #111111;
+  background: #FACC15;
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 18px;
+}
+
+.bp-heading {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -1.1px;
+  line-height: 1.12;
+  color: #FFFFFF;
+  margin-bottom: 14px;
+}
+
+.bp-subtitle {
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #D1D5DB;
+  margin-bottom: 28px;
+}
+
+/* Three Concise Benefits */
+.bp-benefits-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bp-benefit-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.bp-benefit-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.36);
+  color: #FACC15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bp-benefit-text {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #F9FAFB;
+  letter-spacing: -0.2px;
+}
+
+/* Prominent Become a Partner CTA */
+.bp-cta-row {
+  display: flex;
+  align-items: center;
+}
+
+.bp-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #FACC15;
+  color: #111111;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  border: none;
+  padding: 15px 28px;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(250, 204, 21, 0.25);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.bp-cta-btn:hover {
+  background: #FDE047;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(250, 204, 21, 0.38);
+}
+
+.bp-cta-btn:active {
+  transform: translateY(0);
+}
+
+.bp-cta-arrow {
+  transition: transform 0.2s ease;
+}
+
+.bp-cta-btn:hover .bp-cta-arrow {
+  transform: translateX(4px);
+}
+
+/* --------------------------------------------------------------------------
+   RIGHT COLUMN: DIVERSE INDIAN SERVICE PROFESSIONALS
+   -------------------------------------------------------------------------- */
+.bp-visual-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.65s ease 0.14s,
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.14s;
+}
+
+.become-partner-section.is-visible .bp-visual-col {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.bp-portraits-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  width: 100%;
+  max-width: 520px;
+  align-items: center;
+}
+
+.bp-pro-card {
+  margin: 0;
+  aspect-ratio: 3 / 4;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #1F2937;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.38);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease;
+}
+
+.bp-pro-male {
+  transform: translateY(-12px);
+  animation: bpFloatA 6s ease-in-out infinite;
+}
+
+.bp-pro-female {
+  transform: translateY(12px);
+  border-color: rgba(250, 204, 21, 0.45);
+  animation: bpFloatB 6.5s ease-in-out 0.6s infinite;
+}
+
+@keyframes bpFloatA {
+
+  0%,
+  100% {
+    margin-top: 0px;
+  }
+
+  50% {
+    margin-top: -6px;
+  }
+}
+
+@keyframes bpFloatB {
+
+  0%,
+  100% {
+    margin-top: 0px;
+  }
+
+  50% {
+    margin-top: 6px;
+  }
+}
+
+.bp-pro-card:hover {
+  border-color: #FACC15;
+}
+
+.bp-pro-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bp-pro-card:hover .bp-pro-img {
+  transform: scale(1.04);
+}
+
+/* --------------------------------------------------------------------------
+   REDUCED MOTION ACCESSIBILITY
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+
+  .bp-content-col,
+  .bp-visual-col,
+  .bp-pro-card,
+  .bp-pro-img,
+  .bp-cta-btn {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+  }
+
+  .bp-content-col,
+  .bp-visual-col {
+    transform: none !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE BREAKPOINTS (Tablet & Mobile)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .bp-heading {
+    font-size: 34px;
+  }
+
+  .bp-container {
+    gap: 32px;
+  }
+}
+
+@media (max-width: 860px) {
+  .bp-container {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+    gap: 24px;
+  }
+
+  .bp-heading {
+    font-size: 30px;
+  }
+
+  .bp-portraits-pair {
+    gap: 14px;
+  }
+}
+
+@media (max-width: 720px) {
+  .become-partner-section {
+    padding: 52px 0 58px;
+  }
+
+  .bp-container {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .bp-content-col {
+    max-width: 100%;
+  }
+
+  .bp-heading {
+    font-size: 28px;
+  }
+
+  .bp-cta-btn {
+    width: 100%;
+  }
+
+  .bp-portraits-pair {
+    max-width: 440px;
+    margin: 0 auto;
+    gap: 14px;
+  }
+
+  .bp-pro-male,
+  .bp-pro-female {
+    transform: none;
+    animation: none;
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "hirehaat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HireHaat - Authentic On-Demand Multi-Service Marketplace",
+  "type": "module",
+  "scripts": {
+    "dev:all": "node scripts/dev-all.js",
+    "dev": "node scripts/dev-all.js",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "start": "npm --prefix backend start",
+    "build": "npm --prefix frontend run build"
+  },
+  "keywords": [
+    "hirehaat",
+    "marketplace",
+    "services"
+  ],
+  "author": "HireHaat Team",
+  "license": "ISC"
+}

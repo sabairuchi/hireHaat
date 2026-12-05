@@ -1,0 +1,332 @@
+/* ==========================================================================
+   HireHaat Final Footer Component
+   Palette: Deep Charcoal (#111111), Bold Yellow (#FACC15), Crisp White (#FFFFFF)
+   ========================================================================== */
+
+.hirehaat-footer {
+  background: #111111;
+  color: #FFFFFF;
+  padding: 68px 0 98px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  position: relative;
+}
+
+.ft-container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* --------------------------------------------------------------------------
+   5-COLUMN FOOTER GRID
+   -------------------------------------------------------------------------- */
+.ft-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1.1fr 0.95fr 0.95fr 1.05fr;
+  gap: 36px;
+  padding-bottom: 48px;
+}
+
+/* Column 1 — Brand */
+.ft-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  margin-bottom: 14px;
+}
+
+.ft-logo-hire {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.8px;
+}
+
+.ft-logo-haat {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  color: #111111;
+  background: #FACC15;
+  padding: 2.5px 8px;
+  border-radius: 6px;
+  letter-spacing: -0.4px;
+  line-height: 1.1;
+}
+
+.ft-brand-desc {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #9CA3AF;
+  max-width: 260px;
+  margin-bottom: 18px;
+}
+
+.ft-social-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ft-social-link {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #E5E7EB;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease,
+              transform 0.18s ease;
+}
+
+.ft-social-link:hover {
+  background: #FACC15;
+  border-color: #FACC15;
+  color: #111111;
+  transform: translateY(-2px);
+}
+
+/* Link Columns */
+.ft-group-trigger {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  cursor: default;
+}
+
+.ft-group-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #FACC15;
+}
+
+.ft-group-chevron {
+  display: none;
+  color: #9CA3AF;
+  transition: transform 0.2s ease;
+}
+
+.ft-link-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.ft-link-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: 'Inter', sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #D1D5DB;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.ft-link-btn:hover {
+  color: #FACC15;
+  transform: translateX(3px);
+}
+
+/* --------------------------------------------------------------------------
+   BOTTOM COPYRIGHT & LEGAL BAR
+   -------------------------------------------------------------------------- */
+.ft-bottom-bar {
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ft-copyright {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  color: #9CA3AF;
+}
+
+.ft-bottom-legal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ft-legal-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: 'Inter', sans-serif;
+  font-size: 12.5px;
+  color: #9CA3AF;
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.ft-legal-link:hover {
+  color: #FACC15;
+}
+
+.ft-legal-sep {
+  color: rgba(255, 255, 255, 0.25);
+  font-size: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   INFO MODAL
+   -------------------------------------------------------------------------- */
+.ft-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.ft-modal-box {
+  width: 100%;
+  max-width: 440px;
+  background: #FFFFFF;
+  color: #111111;
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+}
+
+.ft-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.ft-modal-header h3 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: #111111;
+}
+
+.ft-modal-close {
+  background: none;
+  border: none;
+  color: #6B7280;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.ft-modal-text {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #4B5563;
+  margin-bottom: 20px;
+}
+
+.ft-modal-ok {
+  background: #111111;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ft-modal-ok:hover {
+  background: #1F2937;
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE BREAKPOINTS (Tablet & Mobile Accordion)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .ft-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 30px;
+  }
+
+  .ft-brand-col {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 680px) {
+  .hirehaat-footer {
+    padding: 48px 0 108px;
+  }
+
+  .ft-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding-bottom: 28px;
+  }
+
+  .ft-brand-col {
+    padding-bottom: 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .ft-link-group {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 14px 0;
+  }
+
+  .ft-group-trigger {
+    margin-bottom: 0;
+    cursor: pointer;
+  }
+
+  .ft-group-chevron {
+    display: inline-flex;
+  }
+
+  .ft-link-group.is-open .ft-group-chevron {
+    transform: rotate(180deg);
+    color: #FACC15;
+  }
+
+  .ft-link-list {
+    display: none;
+    padding-top: 14px;
+    gap: 10px;
+  }
+
+  .ft-link-group.is-open .ft-link-list {
+    display: flex;
+  }
+
+  .ft-bottom-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}

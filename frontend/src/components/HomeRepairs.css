@@ -1,0 +1,433 @@
+/* ==========================================================================
+   HireHaat "Home Repairs & Upgrades" Horizontal Service Carousel
+   Palette: Crisp White (#FFFFFF), Charcoal (#111111), HireHaat Yellow (#FFC900)
+   ========================================================================== */
+
+.home-repairs-section {
+  background: #FFFFFF;
+  padding: 58px 0 64px;
+  position: relative;
+}
+
+.hr-container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* --------------------------------------------------------------------------
+   HEADER
+   -------------------------------------------------------------------------- */
+.hr-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.hr-header-left {
+  max-width: 620px;
+}
+
+.hr-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
+.hr-heading {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  color: #111111;
+  line-height: 1.18;
+}
+
+.hr-demo-pill {
+  font-family: 'Inter', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #52525B;
+  background: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.hr-subtitle {
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  color: #6B7280;
+  line-height: 1.5;
+}
+
+.hr-header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.hr-see-all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #111111;
+  text-decoration: none;
+  padding: 5px 2px;
+  border-bottom: 1.5px solid transparent;
+  transition: border-color 0.18s ease;
+  white-space: nowrap;
+}
+
+.hr-see-all-link:hover {
+  border-bottom-color: #111111;
+}
+
+.hr-see-all-arrow {
+  transition: transform 0.18s ease;
+}
+
+.hr-see-all-link:hover .hr-see-all-arrow {
+  transform: translateX(3px);
+}
+
+.hr-nav-arrows {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hr-arrow-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 1px solid #D4D4D8;
+  color: #111111;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.hr-arrow-btn:hover:not(:disabled) {
+  background: #111111;
+  color: #FFFFFF;
+  border-color: #111111;
+}
+
+.hr-arrow-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* --------------------------------------------------------------------------
+   HORIZONTAL CAROUSEL TRACK (~5 CARDS ON DESKTOP)
+   -------------------------------------------------------------------------- */
+.hr-carousel-track {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  padding: 4px 2px 12px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hr-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.hr-service-card {
+  flex: 0 0 calc((100% - 72px) / 5);
+  min-width: 0;
+  scroll-snap-align: start;
+  background: #FFFFFF;
+  border: 1px solid #EAEAEA;
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  outline: none;
+
+  /* Entrance animation initial state */
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.5s ease var(--stagger-delay, 0ms),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1) var(--stagger-delay, 0ms),
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.home-repairs-section.is-visible .hr-service-card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.home-repairs-section.is-visible .hr-service-card:hover,
+.home-repairs-section.is-visible .hr-service-card:focus-visible {
+  transition-delay: 0ms;
+  transition-duration: 0.22s;
+  transform: translateY(-4px);
+  border-color: #D4D4D8;
+  box-shadow: 0 12px 28px rgba(17, 17, 17, 0.08);
+}
+
+/* Rounded Image Container */
+.hr-card-image-box {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #F4F4F5;
+  margin-bottom: 12px;
+}
+
+.hr-card-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hr-service-card:hover .hr-card-image {
+  transform: scale(1.06);
+}
+
+/* Card Body */
+.hr-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 0 4px 4px;
+}
+
+.hr-card-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111111;
+  line-height: 1.3;
+  letter-spacing: -0.2px;
+  margin-bottom: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hr-meta-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  color: #6B7280;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.hr-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  color: #111111;
+}
+
+.hr-reviews {
+  color: #6B7280;
+  font-size: 11.5px;
+}
+
+.hr-meta-dot {
+  color: #D4D4D8;
+}
+
+.hr-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #6B7280;
+  font-size: 11.5px;
+}
+
+/* Variants Row */
+.hr-variants-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.hr-variant-chip {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #52525B;
+  background: #F4F4F5;
+  border: 1px solid #E4E4E7;
+  border-radius: 6px;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hr-variant-chip:hover {
+  border-color: #A1A1AA;
+  color: #111111;
+}
+
+.hr-variant-chip.is-selected {
+  background: #FEF9C3;
+  border-color: #FFC900;
+  color: #111111;
+}
+
+/* Footer: Price + HireHaat Yellow Add Button */
+.hr-card-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #F4F4F5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hr-price-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.hr-price-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 10.5px;
+  color: #6B7280;
+  line-height: 1.1;
+}
+
+.hr-price-value {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #111111;
+  letter-spacing: -0.3px;
+}
+
+.hr-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: #FFC900;
+  color: #111111;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.hr-add-btn:hover {
+  background: #FACC15;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(255, 201, 0, 0.35);
+}
+
+.hr-add-btn.is-added {
+  background: #111111;
+  color: #FFC900;
+}
+
+/* --------------------------------------------------------------------------
+   REDUCED MOTION ACCESSIBILITY
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .hr-service-card,
+  .hr-card-image,
+  .hr-add-btn {
+    transition: none !important;
+  }
+
+  .hr-service-card {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE BREAKPOINTS
+   -------------------------------------------------------------------------- */
+@media (max-width: 1180px) {
+  .hr-service-card {
+    flex: 0 0 calc((100% - 54px) / 4);
+  }
+}
+
+@media (max-width: 960px) {
+  .hr-heading {
+    font-size: 24px;
+  }
+
+  /* 3 cards on tablet */
+  .hr-cards-track,
+  .hr-carousel-track {
+    gap: 16px;
+  }
+
+  .hr-service-card {
+    flex: 0 0 calc((100% - 32px) / 3);
+  }
+}
+
+@media (max-width: 720px) {
+  .home-repairs-section {
+    padding: 44px 0 48px;
+  }
+
+  .hr-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .hr-header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .hr-carousel-track {
+    gap: 14px;
+  }
+
+  .hr-service-card {
+    flex: 0 0 calc((100% - 14px) / 2);
+  }
+}
+
+@media (max-width: 480px) {
+  .hr-service-card {
+    flex: 0 0 76%;
+  }
+
+  .hr-nav-arrows {
+    display: none;
+  }
+}

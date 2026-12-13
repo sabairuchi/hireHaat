@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
   getCurrentUser,
+  loginAdmin,
   loginCustomer,
+  loginProvider,
   logoutUser,
   refreshSession,
 } from "../services/authService";
@@ -66,7 +68,10 @@ export function AuthProvider({ children }) {
           });
         }
         const me = await inFlightBootstrap;
-        if (active && me?.role === "customer") {
+        if (
+          active &&
+          (me?.role === "customer" || me?.role === "provider" || me?.role === "admin")
+        ) {
           setUser(me);
         } else if (active) {
           setSessionHint(false);
@@ -100,6 +105,22 @@ export function AuthProvider({ children }) {
     return result;
   }, []);
 
+  const loginAsProvider = useCallback(async (credentials) => {
+    setSessionNotice("");
+    const result = await loginProvider(credentials);
+    setSessionHint(true);
+    setUser(result.user);
+    return result;
+  }, []);
+
+  const loginAsAdmin = useCallback(async (credentials) => {
+    setSessionNotice("");
+    const result = await loginAdmin(credentials);
+    setSessionHint(true);
+    setUser(result.user);
+    return result;
+  }, []);
+
   const logout = useCallback(async () => {
     setSessionHint(false);
     await logoutUser();
@@ -119,12 +140,22 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
-        isAuthenticated: Boolean(user && user.role === "customer"),
+        isAuthenticated: Boolean(
+          user &&
+            (user.role === "customer" ||
+              user.role === "provider" ||
+              user.role === "admin")
+        ),
+        isCustomer: user?.role === "customer",
+        isProvider: user?.role === "provider",
+        isAdmin: user?.role === "admin",
         isBootstrapping,
         sessionNotice,
         clearSessionNotice,
         syncUser,
         login,
+        loginAsProvider,
+        loginAsAdmin,
         logout,
       }}
     >

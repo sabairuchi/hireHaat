@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Sparkles, Wrench, House, GraduationCap, ChevronUp, Check } from "lucide-react";
 import "./FloatingNav.css";
 
@@ -6,11 +7,13 @@ const navCategories = [
   {
     id: "beauty",
     name: "Beauty & Wellness",
+    route: "/services/beauty-wellness",
     icon: Sparkles,
   },
   {
     id: "repair",
     name: "Repairing & Maintenance",
+    route: "/services/repairing-maintenance",
     icon: Wrench,
     // Painting is explicitly a subcategory of Repairing & Maintenance
     subcategories: [
@@ -24,11 +27,13 @@ const navCategories = [
   {
     id: "cleaning",
     name: "Home Cleaning",
+    route: "/services/home-cleaning",
     icon: House,
   },
   {
     id: "education",
     name: "Education",
+    route: "/services/education",
     icon: GraduationCap,
   },
 ];
@@ -39,16 +44,14 @@ export default function FloatingNav({
   activeSubcategory = "Painting",
   setActiveSubcategory = () => {},
 }) {
+  const navigate = useNavigate();
   const [showSubcategories, setShowSubcategories] = useState(false);
 
   const handleCategoryClick = (category) => {
     setActiveCategory(category.name);
-
-    if (category.id === "repair") {
-      // Toggle subcategory expansion for Repairing & Maintenance
-      setShowSubcategories((prev) => !prev);
-    } else {
-      setShowSubcategories(false);
+    setShowSubcategories(false);
+    if (category.route) {
+      navigate(category.route);
     }
   };
 

@@ -10,6 +10,14 @@
   background: #FFFFFF;
 }
 
+.auth-split-page.is-reversed .auth-visual-panel {
+  order: 2;
+}
+
+.auth-split-page.is-reversed .auth-form-panel {
+  order: 1;
+}
+
 /* --------------------------------------------------------------------------
    LEFT VISUAL SHOWCASE PANEL
    -------------------------------------------------------------------------- */
@@ -27,6 +35,25 @@
   background-size: cover;
   background-position: center 22%;
   transform: scale(1.02);
+  transition: transform 0.8s ease;
+}
+
+.auth-visual-dual {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: #111111;
+}
+
+.auth-visual-bg-half {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+  background-position: center top;
+  transform: scale(1.03);
 }
 
 .auth-visual-overlay {

@@ -1,0 +1,556 @@
+/* ==========================================================================
+   How HireHaat Works — Scroll-Synchronized Editorial Timeline
+   Palette: White (#FFFFFF), Black (#111111), Yellow (#FACC15 / #EAB308)
+   ========================================================================== */
+
+@keyframes hhwPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes hhwOrbitIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hhwSlideAvatar {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes hhwHighlightRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0);
+  }
+  60% {
+    box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.38);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.28);
+  }
+}
+
+@keyframes hhwDateSelect {
+  0% {
+    background: #ffffff;
+    color: #52525b;
+    border-color: #e4e4e7;
+    transform: scale(1);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    background: #facc15;
+    color: #111111;
+    border-color: #eab308;
+    transform: scale(1);
+  }
+}
+
+@keyframes hhwConfirmScale {
+  from {
+    opacity: 0;
+    transform: scale(0.82) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes hhwDrawCheck {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hhwCelebrateRing {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+.hhw-section {
+  background: #ffffff;
+  padding: 96px 24px 80px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.hhw-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.hhw-header {
+  max-width: 620px;
+  margin-bottom: 54px;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+.hhw-inner.is-entered .hhw-header {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hhw-heading {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: clamp(30px, 3.4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #111111;
+}
+
+.hhw-subtitle {
+  margin: 12px 0 0;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: #52525b;
+}
+
+/* Timeline Track + 4-Column Desktop Grid */
+.hhw-timeline-wrap {
+  position: relative;
+}
+
+.hhw-track-desktop {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #e4e4e7;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.hhw-track-desktop-fill {
+  height: 100%;
+  background: #facc15;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hhw-track-mobile {
+  display: none;
+}
+
+.hhw-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.hhw-step {
+  display: flex;
+  flex-direction: column;
+  opacity: 0.35;
+  transform: translateY(10px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.hhw-step.is-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hhw-step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.hhw-num-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #e4e4e7;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: #eab308;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+
+.hhw-step.is-active .hhw-num-badge {
+  border-color: #facc15;
+  background: #fffbeb;
+}
+
+/* Fixed-height Illustrative Stage (zero layout shift) */
+.hhw-stage {
+  height: 86px;
+  border-radius: 14px;
+  border: 1px solid #f1f5f9;
+  background: #fafafa;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Step 1: Explore Services */
+.hhw-explore-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.hhw-search-core {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: #111111;
+  color: #facc15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+
+.hhw-step.is-active .hhw-search-core {
+  animation: hhwPopIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hhw-mini-cats {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hhw-mini-cat {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  color: #111111;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+
+.hhw-step.is-active .hhw-mini-cat:nth-child(1) {
+  animation: hhwOrbitIn 0.35s ease 0.14s forwards;
+}
+
+.hhw-step.is-active .hhw-mini-cat:nth-child(2) {
+  animation: hhwOrbitIn 0.35s ease 0.24s forwards;
+}
+
+.hhw-step.is-active .hhw-mini-cat:nth-child(3) {
+  animation: hhwOrbitIn 0.35s ease 0.34s forwards;
+}
+
+/* Step 2: Choose a Professional */
+.hhw-pros-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hhw-pro-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 2px solid #e4e4e7;
+  background: #ffffff;
+  opacity: 0;
+}
+
+.hhw-pro-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.hhw-step.is-active .hhw-pro-avatar:nth-child(1) {
+  animation: hhwSlideAvatar 0.4s ease 0.08s forwards;
+}
+
+.hhw-step.is-active .hhw-pro-avatar:nth-child(2) {
+  width: 46px;
+  height: 46px;
+  border-color: #facc15;
+  animation:
+    hhwSlideAvatar 0.4s ease 0.2s forwards,
+    hhwHighlightRing 0.55s ease 0.45s forwards;
+}
+
+.hhw-step.is-active .hhw-pro-avatar:nth-child(3) {
+  animation: hhwSlideAvatar 0.4s ease 0.32s forwards;
+}
+
+/* Step 3: Book Your Service */
+.hhw-book-stage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.hhw-cal-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hhw-cal-day {
+  width: 32px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #e4e4e7;
+  background: #ffffff;
+  color: #52525b;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hhw-step.is-active .hhw-cal-day.is-picked {
+  animation: hhwDateSelect 0.45s ease 0.2s forwards;
+}
+
+.hhw-confirm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #111111;
+  color: #facc15;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0;
+}
+
+.hhw-step.is-active .hhw-confirm-pill {
+  animation: hhwConfirmScale 0.38s ease 0.46s forwards;
+}
+
+/* Step 4: Get Your Service Done */
+.hhw-done-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hhw-done-ring {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 2px solid #facc15;
+  opacity: 0;
+}
+
+.hhw-step.is-active .hhw-done-ring {
+  animation: hhwCelebrateRing 0.8s ease 0.38s forwards;
+}
+
+.hhw-done-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #111111;
+  border: 2px solid #facc15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hhw-check-path {
+  stroke: #facc15;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  stroke-dasharray: 36;
+  stroke-dashoffset: 36;
+}
+
+.hhw-step.is-active .hhw-check-path {
+  animation: hhwDrawCheck 0.55s ease 0.16s forwards;
+}
+
+.hhw-step-title {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #111111;
+  letter-spacing: -0.01em;
+}
+
+.hhw-step-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #52525b;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .hhw-section {
+    padding: 72px 20px 60px;
+  }
+
+  .hhw-track-desktop {
+    display: none;
+  }
+
+  .hhw-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 24px;
+  }
+}
+
+/* Mobile — Vertical Animated Timeline */
+@media (max-width: 640px) {
+  .hhw-section {
+    padding: 56px 16px 48px;
+  }
+
+  .hhw-header {
+    margin-bottom: 36px;
+  }
+
+  .hhw-timeline-wrap {
+    padding-left: 26px;
+  }
+
+  .hhw-track-mobile {
+    display: block;
+    position: absolute;
+    left: 7px;
+    top: 18px;
+    bottom: 18px;
+    width: 2px;
+    background: #e4e4e7;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .hhw-track-mobile-fill {
+    width: 100%;
+    background: #facc15;
+    transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hhw-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .hhw-step {
+    position: relative;
+  }
+
+  .hhw-step::before {
+    content: "";
+    position: absolute;
+    left: -24px;
+    top: 17px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #d4d4d8;
+    transition: background 0.3s ease, border-color 0.3s ease;
+  }
+
+  .hhw-step.is-active::before {
+    background: #facc15;
+    border-color: #111111;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .hhw-header,
+  .hhw-step {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .hhw-track-desktop-fill,
+  .hhw-track-mobile-fill {
+    transition: none;
+  }
+
+  .hhw-search-core,
+  .hhw-mini-cat,
+  .hhw-pro-avatar,
+  .hhw-confirm-pill {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+
+  .hhw-cal-day.is-picked {
+    background: #facc15;
+    color: #111111;
+    border-color: #eab308;
+    animation: none !important;
+  }
+
+  .hhw-check-path {
+    stroke-dashoffset: 0;
+    animation: none !important;
+  }
+
+  .hhw-done-ring {
+    display: none;
+  }
+}

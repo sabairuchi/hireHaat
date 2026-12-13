@@ -9,6 +9,16 @@ import customerRoutes from "./routes/customerRoutes.js";
 import cookieParser from "cookie-parser";
 import providerRoutes from "./routes/providerRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import curatedProviderRoutes from "./routes/curatedProviderRoutes.js";
+import catalogueRoutes from "./routes/catalogueRoutes.js";
+import contactRoutes from "./routes/contactRoutes.js";
+import bookingRoutes from "./routes/bookingRoutes.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
+import reviewRoutes from "./routes/reviewRoutes.js";
+import { handleWebhook } from "./controllers/paymentController.js";
+import { serveCuratedProviderImage } from "./controllers/curatedProviderController.js";
+import { serveCatalogueImage } from "./controllers/catalogueController.js";
+import { ensureCatalogueSeeded } from "./utils/seedCatalogue.js";
 
 dotenv.config();
 
@@ -21,6 +31,12 @@ app.use(
     origin: process.env.CLIENT_URL || "http://localhost:5173",
     credentials: true,
   })
+);
+
+app.post(
+  "/api/payments/webhook",
+  express.raw({ type: "application/json" }),
+  handleWebhook
 );
 
 app.use(express.json());
@@ -51,6 +67,14 @@ app.use("/api/auth", authRoutes);
 app.use("/api/customer", customerRoutes);
 app.use("/api/provider", providerRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/curated-providers", curatedProviderRoutes);
+app.use("/api/catalogue", catalogueRoutes);
+app.use("/api/contact", contactRoutes);
+app.use("/api/bookings", bookingRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/reviews", reviewRoutes);
+app.get("/uploads/curated-providers/:filename", serveCuratedProviderImage);
+app.get("/uploads/catalogue/:filename", serveCatalogueImage);
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({
@@ -74,6 +98,9 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   await connectDB();
+  await ensureCatalogueSeeded().catch((err) => {
+    console.error("Catalogue auto-seed warning:", err?.message || err);
+  });
 
   app.listen(PORT, () => {
     console.log(`HireHaat server running on port ${PORT}`);

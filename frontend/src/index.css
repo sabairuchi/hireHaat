@@ -41,7 +41,6 @@ body {
   min-height: 100vh;
   position: relative;
   background: var(--white);
-  padding-bottom: 96px;
 }
 
 /* ==========================================================

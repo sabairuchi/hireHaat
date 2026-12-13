@@ -12,6 +12,7 @@ import "./CinematicIntro.css";
 
 const INTRO_SESSION_KEY = "hirehaat_intro_completed";
 const SAVED_LOCATION_KEY = "hirehaat_confirmed_location";
+const SAVED_COORDS_KEY = "hirehaat_confirmed_coords";
 
 function getSavedLocation() {
   if (typeof window === "undefined") return "";
@@ -44,6 +45,7 @@ export default function CinematicIntro({
     getSavedLocation() ? "Previously confirmed service area" : ""
   );
   const [detectedArea, setDetectedArea] = useState(() => getSavedLocation());
+  const [detectedCoords, setDetectedCoords] = useState(null);
   const [errorNote, setErrorNote] = useState("");
   const [manualOpen, setManualOpen] = useState(false);
   const [customInput, setCustomInput] = useState("");
@@ -58,11 +60,23 @@ export default function CinematicIntro({
   }, []);
 
   const finishIntro = useCallback(
-    (confirmedArea) => {
+    (confirmedArea, source = "manual") => {
       if (confirmedArea) {
         onConfirmLocation(confirmedArea);
         try {
           window.localStorage.setItem(SAVED_LOCATION_KEY, confirmedArea);
+          if (source === "gps" && detectedCoords) {
+            window.localStorage.setItem(
+              SAVED_COORDS_KEY,
+              JSON.stringify({
+                lat: detectedCoords.lat,
+                lon: detectedCoords.lon,
+                updatedAt: new Date().toISOString(),
+              })
+            );
+          } else if (source === "manual") {
+            window.localStorage.removeItem(SAVED_COORDS_KEY);
+          }
         } catch {
           // Ignore storage quota errors
         }
@@ -80,75 +94,145 @@ export default function CinematicIntro({
         }
       }, 720);
     },
-    [onConfirmLocation]
+    [detectedCoords, onConfirmLocation]
   );
 
-  const runGeolocation = useCallback(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setLocationStatus("fallback");
-      setErrorNote("Geolocation is not supported by your browser. Please choose your area below.");
-      setManualOpen(true);
+  const handleGeolocationFailure = useCallback((message, silentFallback) => {
+    const saved = getSavedLocation();
+    setDetectedCoords(null);
+    setErrorNote(message);
+
+    if (silentFallback && saved) {
+      setDetectedArea(saved);
+      setDetectedAddress("Previously confirmed service area");
+      setLocationStatus("saved");
       return;
     }
 
-    setLocationStatus("detecting");
-    setErrorNote("");
-
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        if (!isMounted.current) return;
-        const { latitude, longitude } = position.coords;
-
-        try {
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=16&addressdetails=1`
-          );
-          if (!response.ok) throw new Error("Reverse geocode unavailable");
-          const data = await response.json();
-          const addr = data?.address || {};
-          const area =
-            addr.suburb ||
-            addr.neighbourhood ||
-            addr.city_district ||
-            addr.town ||
-            addr.city ||
-            addr.state_district ||
-            "Your Current Area";
-          const city = addr.city || addr.state || "";
-          const formattedArea = city && area !== city ? `${area}, ${city}` : area;
-          const fullLine = data?.display_name || formattedArea;
-
-          if (!isMounted.current) return;
-          setDetectedArea(formattedArea);
-          setDetectedAddress(fullLine);
-          setLocationStatus("detected");
-        } catch {
-          if (!isMounted.current) return;
-          const coordLabel = `Lat ${latitude.toFixed(3)}, Lon ${longitude.toFixed(3)}`;
-          setDetectedArea(coordLabel);
-          setDetectedAddress("GPS coordinates detected — confirm or choose a city below.");
-          setLocationStatus("detected");
-        }
-      },
-      (err) => {
-        if (!isMounted.current) return;
-        setLocationStatus("fallback");
-        setManualOpen(true);
-        if (err.code === 1) {
-          setErrorNote("Location permission was declined. Select your service area manually below.");
-        } else if (err.code === 3) {
-          setErrorNote("Location request timed out. Please select your service area below.");
-        } else {
-          setErrorNote("Unable to detect location automatically. Choose your area below.");
-        }
-      },
-      {
-        enableHighAccuracy: false,
-        timeout: 8000,
-        maximumAge: 120000,
-      }
-    );
+    setLocationStatus("fallback");
+    setManualOpen(true);
   }, []);
+
+  const runGeolocation = useCallback(
+    ({ silentFallback = false } = {}) => {
+      if (typeof navigator === "undefined" || !navigator.geolocation) {
+        handleGeolocationFailure(
+          "Geolocation is not supported by your browser. Please select your service area manually.",
+          silentFallback
+        );
+        return;
+      }
+
+      setLocationStatus("detecting");
+      setManualOpen(false);
+      setErrorNote("");
+
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          if (!isMounted.current) return;
+          const coords = position?.coords;
+          const latitude = coords?.latitude;
+          const longitude = coords?.longitude;
+          const accuracy = coords?.accuracy;
+
+          if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+            handleGeolocationFailure(
+              "Your device returned unavailable or invalid coordinates. Retry detection or enter your area manually.",
+              silentFallback
+            );
+            return;
+          }
+
+          const freshCoords = {
+            lat: latitude,
+            lon: longitude,
+            accuracy: Number.isFinite(accuracy) ? Math.round(accuracy) : null,
+          };
+
+          try {
+            const response = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=16&addressdetails=1`,
+              { cache: "no-store" }
+            );
+            if (!response.ok) throw new Error("Reverse geocode unavailable");
+            const data = await response.json();
+            if (data?.error) throw new Error(data.error);
+
+            const addr = data?.address || {};
+            const area =
+              addr.suburb ||
+              addr.neighbourhood ||
+              addr.city_district ||
+              addr.town ||
+              addr.city ||
+              addr.state_district ||
+              "";
+            const city = addr.city || addr.state || "";
+            const formattedArea =
+              area && city && area !== city
+                ? `${area}, ${city}`
+                : area || city || `Lat ${latitude.toFixed(4)}, Lon ${longitude.toFixed(4)}`;
+            const fullLine = data?.display_name || formattedArea;
+
+            if (!isMounted.current) return;
+            setDetectedArea(formattedArea);
+            setDetectedAddress(fullLine);
+            setDetectedCoords(freshCoords);
+            setLocationStatus("detected");
+            setManualOpen(false);
+            if (freshCoords.accuracy && freshCoords.accuracy > 50000) {
+              setErrorNote(
+                "Approximate location detected. Please verify or enter your exact area manually if needed."
+              );
+            } else {
+              setErrorNote("");
+            }
+          } catch {
+            if (!isMounted.current) return;
+            const coordLabel = `Lat ${latitude.toFixed(4)}, Lon ${longitude.toFixed(4)}`;
+            setDetectedArea(coordLabel);
+            setDetectedAddress("Fresh GPS coordinates detected, but address lookup failed.");
+            setDetectedCoords(freshCoords);
+            setLocationStatus("detected");
+            setManualOpen(false);
+            setErrorNote(
+              "Could not resolve street/area name from coordinates. You can confirm, retry, or enter your area manually."
+            );
+          }
+        },
+        (err) => {
+          if (!isMounted.current) return;
+          if (err.code === 1) {
+            handleGeolocationFailure(
+              "Location permission was denied. Allow location access in your browser, retry, or select your area manually.",
+              silentFallback
+            );
+          } else if (err.code === 2) {
+            handleGeolocationFailure(
+              "Location unavailable — device location services may be disabled. Retry or select your area manually.",
+              silentFallback
+            );
+          } else if (err.code === 3) {
+            handleGeolocationFailure(
+              "Location request timed out. Please retry detection or select your service area manually.",
+              silentFallback
+            );
+          } else {
+            handleGeolocationFailure(
+              "Unable to detect your current location automatically. Retry or choose your area manually.",
+              silentFallback
+            );
+          }
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0,
+        }
+      );
+    },
+    [handleGeolocationFailure]
+  );
 
   // Scene 1 -> Scene 2 timing (~1.75s logo intro)
   useEffect(() => {
@@ -169,24 +253,41 @@ export default function CinematicIntro({
     return () => clearTimeout(timer);
   }, [isVisible, scene]);
 
-  // Scene 2 initialization: check pre-granted permission only when no saved location exists
+  // Scene 2 initialization: always attempt fresh location detection when opening
+  // the location flow (unless permission is already explicitly denied), keeping
+  // any previously confirmed area only as a labeled fallback if detection fails.
   useEffect(() => {
     if (!isVisible || scene !== "location") return;
-    if (getSavedLocation()) return;
 
-    // Only auto-query geolocation if permission was ALREADY granted by the user
+    const hasSaved = Boolean(getSavedLocation());
+
     if (navigator?.permissions?.query) {
       navigator.permissions
         .query({ name: "geolocation" })
         .then((result) => {
           if (!isMounted.current) return;
-          if (result.state === "granted") {
-            runGeolocation();
+          if (result.state === "denied") {
+            handleGeolocationFailure(
+              "Location permission is blocked. Enable location access to detect your current area, or select it manually below.",
+              hasSaved
+            );
+            return;
           }
+          runGeolocation({ silentFallback: hasSaved });
         })
-        .catch(() => {});
+        .catch(() => {
+          if (isMounted.current) {
+            runGeolocation({ silentFallback: hasSaved });
+          }
+        });
+    } else {
+      Promise.resolve().then(() => {
+        if (isMounted.current) {
+          runGeolocation({ silentFallback: hasSaved });
+        }
+      });
     }
-  }, [isVisible, scene, runGeolocation]);
+  }, [isVisible, scene, runGeolocation, handleGeolocationFailure]);
 
   // Lock body scroll while intro is active
   useEffect(() => {
@@ -202,7 +303,8 @@ export default function CinematicIntro({
 
   const handleManualPick = (locality) => {
     setDetectedArea(locality);
-    setDetectedAddress("Selected service locality");
+    setDetectedAddress("Manually selected service locality");
+    setDetectedCoords(null);
     setLocationStatus("detected");
     setManualOpen(false);
     setErrorNote("");
@@ -325,7 +427,7 @@ export default function CinematicIntro({
                   <button
                     type="button"
                     className="intro-btn-primary"
-                    onClick={runGeolocation}
+                    onClick={() => runGeolocation()}
                   >
                     <LocateFixed size={17} />
                     <span>Detect My Location</span>
@@ -345,18 +447,31 @@ export default function CinematicIntro({
             {(locationStatus === "detected" || locationStatus === "saved") && (
               <div className="intro-confirmed-block">
                 <span className="intro-delivering-kicker">
-                  Delivering service at
+                  {locationStatus === "saved"
+                    ? "Previously confirmed service area"
+                    : "Delivering service at"}
                 </span>
                 <h2 className="intro-detected-area">{detectedArea}</h2>
                 {detectedAddress && (
                   <p className="intro-detected-address">{detectedAddress}</p>
                 )}
+                {locationStatus === "detected" && detectedCoords && (
+                  <p className="intro-detected-coords">
+                    GPS: {detectedCoords.lat.toFixed(4)}, {detectedCoords.lon.toFixed(4)}
+                  </p>
+                )}
+                {errorNote && <p className="intro-error-note">{errorNote}</p>}
 
                 <div className="intro-action-group">
                   <button
                     type="button"
                     className="intro-btn-primary"
-                    onClick={() => finishIntro(detectedArea)}
+                    onClick={() =>
+                      finishIntro(
+                        detectedArea,
+                        locationStatus === "detected" && detectedCoords ? "gps" : "manual"
+                      )
+                    }
                   >
                     <Check size={17} />
                     <span>Continue to HireHaat</span>
@@ -365,9 +480,18 @@ export default function CinematicIntro({
                   <button
                     type="button"
                     className="intro-btn-secondary"
+                    onClick={() => runGeolocation()}
+                  >
+                    <LocateFixed size={15} />
+                    <span>Change Location</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="intro-btn-secondary"
                     onClick={() => setManualOpen((prev) => !prev)}
                   >
-                    <span>Change Location</span>
+                    <span>Enter Manually</span>
+                    <ChevronDown size={15} />
                   </button>
                 </div>
               </div>
@@ -381,7 +505,7 @@ export default function CinematicIntro({
                   <button
                     type="button"
                     className="intro-btn-secondary"
-                    onClick={runGeolocation}
+                    onClick={() => runGeolocation()}
                   >
                     <Navigation size={15} />
                     <span>Retry Detection</span>
@@ -393,6 +517,17 @@ export default function CinematicIntro({
             {/* Manual Locality Picker */}
             {(manualOpen || locationStatus === "fallback") && (
               <div className="intro-manual-panel">
+                {locationStatus !== "fallback" && (
+                  <button
+                    type="button"
+                    className="intro-detect-inline-btn"
+                    onClick={() => runGeolocation()}
+                  >
+                    <LocateFixed size={15} />
+                    <span>Use My Current Location</span>
+                  </button>
+                )}
+
                 <form className="intro-manual-form" onSubmit={handleCustomSubmit}>
                   <input
                     type="text"

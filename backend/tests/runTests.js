@@ -6,3 +6,6 @@ import "./providerDocumentStorage.test.js";
 import "./providerDocumentAccess.test.js";
 import "./providerVerification.test.js";
 import "./authorization.test.js";
+import "./booking.test.js";
+import "./payment.test.js";
+import "./review.test.js";

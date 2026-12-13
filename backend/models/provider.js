@@ -52,6 +52,22 @@ const providerSchema = new mongoose.Schema(
       default: [],
     },
 
+    categories: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "ServiceCategory" }],
+      default: [],
+    },
+
+    services: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Service" }],
+      default: [],
+    },
+
+    availabilityStatus: {
+      type: String,
+      enum: ["available", "unavailable"],
+      default: "available",
+    },
+
     documents: {
       type: [providerDocumentSchema],
       default: [],

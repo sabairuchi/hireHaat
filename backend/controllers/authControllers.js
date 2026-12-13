@@ -79,10 +79,10 @@ export const registerUser = async (req, res) => {
 
     // 3. Validate password length
     if (typeof fullName !== "string" || fullName.trim().length < 2 || fullName.trim().length > 100 ||
-        typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.length > 254 ||
-        typeof phone !== "string" || !/^\+?[0-9]{7,15}$/.test(phone.trim()) ||
-        typeof password !== "string" || password.length < 8 || password.length > 128 ||
-        (businessName !== undefined && (typeof businessName !== "string" || businessName.length > 150))) {
+      typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || email.length > 254 ||
+      typeof phone !== "string" || !/^\+?[0-9]{7,15}$/.test(phone.trim()) ||
+      typeof password !== "string" || password.length < 8 || password.length > 128 ||
+      (businessName !== undefined && (typeof businessName !== "string" || businessName.length > 150))) {
       return res.status(400).json({
         success: false,
         message: "Please provide a valid name, email, phone, password, and business name.",
@@ -268,17 +268,29 @@ export const loginUser = async (req, res) => {
 
 export const forgotPassword = async (req, res) => {
   if (!req.body || typeof req.body !== "object" || Array.isArray(req.body) ||
-      typeof req.body.email !== "string" ||
-      req.body.email.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.body.email.trim())) {
+    typeof req.body.email !== "string" ||
+    req.body.email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.body.email.trim())) {
     return res.status(400).json({ success: false, message: "Please provide a valid email address." });
   }
 
   try {
     const normalizedEmail = req.body.email.trim().toLowerCase();
     const user = await User.findOne({ email: normalizedEmail });
+    const emailConfigured = isPasswordResetEmailConfigured();
 
-    if (!user || !isPasswordResetEmailConfigured()) {
+    console.log("[ForgotPassword] Diagnostic check:", {
+      userFound: Boolean(user),
+      hasResendApiKey: Boolean(process.env.RESEND_API_KEY),
+      hasEmailFrom: Boolean(process.env.EMAIL_FROM),
+      hasFrontendUrl: Boolean(process.env.FRONTEND_URL),
+      emailConfigured,
+    });
+
+    if (!user || !emailConfigured) {
+      console.log("[ForgotPassword] Skipping email send:", {
+        reason: !user ? "user_not_found" : "email_not_configured",
+      });
       return res.status(200).json(GENERIC_FORGOT_PASSWORD_RESPONSE);
     }
 
@@ -291,7 +303,9 @@ export const forgotPassword = async (req, res) => {
       { $set: { passwordResetToken: tokenHash, passwordResetExpires: expiresAt } },
     );
 
+    console.log("[ForgotPassword] Calling sendPasswordResetEmail...");
     const delivered = await sendPasswordResetEmail({ to: user.email, token });
+    console.log("[ForgotPassword] sendPasswordResetEmail result:", { delivered });
     if (!delivered) {
       await User.updateOne(
         { _id: user._id, passwordResetToken: tokenHash },
@@ -300,7 +314,8 @@ export const forgotPassword = async (req, res) => {
     }
 
     return res.status(200).json(GENERIC_FORGOT_PASSWORD_RESPONSE);
-  } catch {
+  } catch (error) {
+    console.error("[ForgotPassword] Unexpected error:", error?.message || error);
     return res.status(200).json(GENERIC_FORGOT_PASSWORD_RESPONSE);
   }
 };
@@ -308,9 +323,9 @@ export const forgotPassword = async (req, res) => {
 export const resetPassword = async (req, res) => {
   const { token } = req.params ?? {};
   if (!/^[0-9a-f]{64}$/i.test(token ?? "") ||
-      !req.body || typeof req.body !== "object" || Array.isArray(req.body) ||
-      typeof req.body.password !== "string" ||
-      req.body.password.length < 8 || req.body.password.length > 128) {
+    !req.body || typeof req.body !== "object" || Array.isArray(req.body) ||
+    typeof req.body.password !== "string" ||
+    req.body.password.length < 8 || req.body.password.length > 128) {
     return res.status(400).json({ success: false, message: "Provide a valid reset token and password." });
   }
 
@@ -327,10 +342,19 @@ export const resetPassword = async (req, res) => {
     );
 
     if (!user) {
+      console.warn("[ResetPassword] Token lookup failed:", {
+        tokenLength: token.length,
+      });
       return res.status(400).json({ success: false, message: "Invalid or expired reset token." });
     }
 
-    return res.status(200).json({ success: true, message: "Password reset successful. Please log in again." });
+    return res.status(200).json({
+      success: true,
+      message: "Password reset successful. Please log in again.",
+      data: {
+        role: user.role,
+      },
+    });
   } catch {
     return res.status(500).json({ success: false, message: "Server error during password reset." });
   }

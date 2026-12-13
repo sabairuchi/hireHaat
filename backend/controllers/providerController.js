@@ -1,27 +1,62 @@
 import Provider, { MAX_PROVIDER_DOCUMENTS, PROVIDER_DOCUMENT_TYPES } from "../models/provider.js";
+import User from "../models/user.js";
+import ServiceCategory from "../models/serviceCategory.js";
+import Service from "../models/service.js";
 import { removeStoredProviderDocument, storeProviderDocument } from "../utils/providerDocumentStorage.js";
 import { isProviderDocumentId, safeDocumentMetadata, sendProviderDocumentDownload } from "../utils/providerDocumentAccess.js";
 import { hasRequiredDocuments, missingRequiredDocuments } from "../utils/providerVerification.js";
 import crypto from "crypto";
 
-const fields = ["businessName", "description", "experienceYears", "serviceAreas"];
-const validate = (body, partial) => {
+const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
+const PHONE_REGEX = /^\+?[0-9]{7,15}$/;
+const fields = [
+  "fullName",
+  "phone",
+  "businessName",
+  "description",
+  "experienceYears",
+  "serviceAreas",
+  "categories",
+  "services",
+  "availabilityStatus",
+];
+
+const validate = (body) => {
   if (!body || typeof body !== "object" || Array.isArray(body)) return "Request body must be an object.";
   const keys = Object.keys(body);
   if (!keys.length) return "Provide at least one field to update.";
   if (keys.some((key) => !fields.includes(key))) return "Request contains unsupported fields.";
   for (const key of keys) {
     const value = body[key];
+    if (key === "fullName" && (typeof value !== "string" || value.trim().length < 2 || value.trim().length > 100)) {
+      return "fullName must be between 2 and 100 characters.";
+    }
+    if (key === "phone" && (typeof value !== "string" || !PHONE_REGEX.test(value.trim()))) {
+      return "phone must contain 7–15 digits (optional + prefix).";
+    }
     if (key === "experienceYears" && (!Number.isInteger(value) || value < 0 || value > 80)) return "experienceYears must be an integer from 0 to 80.";
     if (key === "serviceAreas" && (!Array.isArray(value) || value.length > 50 || value.some((item) => typeof item !== "string" || !item.trim() || item.length > 100))) return "serviceAreas must be an array of up to 50 non-empty strings.";
     if (["businessName", "description"].includes(key) && (typeof value !== "string" || value.length > (key === "businessName" ? 150 : 1000))) return `${key} must be a valid string.`;
+    if (key === "categories" && (!Array.isArray(value) || value.length > 20 || value.some((id) => typeof id !== "string" || !OBJECT_ID_REGEX.test(id)))) {
+      return "categories must be an array of valid category IDs.";
+    }
+    if (key === "services" && (!Array.isArray(value) || value.length > 50 || value.some((id) => typeof id !== "string" || !OBJECT_ID_REGEX.test(id)))) {
+      return "services must be an array of valid service IDs.";
+    }
+    if (key === "availabilityStatus" && !["available", "unavailable"].includes(value)) {
+      return "availabilityStatus must be available or unavailable.";
+    }
   }
   return null;
 };
 
 export const getProviderProfile = async (req, res) => {
   try {
-    const provider = await Provider.findOne({ user: req.user._id }).select("-documents");
+    const provider = await Provider.findOne({ user: req.user._id })
+      .select("-documents")
+      .populate("user", "fullName email phone accountStatus")
+      .populate("categories", "name slug isActive")
+      .populate("services", "name slug category isActive");
     if (!provider) return res.status(404).json({ success: false, message: "Provider profile not found." });
     return res.json({ success: true, data: provider });
   } catch {
@@ -33,9 +68,78 @@ export const updateProviderProfile = async (req, res) => {
   const error = validate(req.body, true);
   if (error) return res.status(400).json({ success: false, message: error });
   try {
-    const update = {};
-    for (const [key, value] of Object.entries(req.body)) update[key] = Array.isArray(value) ? value.map((item) => item.trim()) : typeof value === "string" ? value.trim() : value;
-    const provider = await Provider.findOneAndUpdate({ user: req.user._id }, { $set: update }, { new: true, runValidators: true }).select("-documents");
+    const providerUpdate = {};
+    const userUpdate = {};
+
+    if (req.body.fullName !== undefined) userUpdate.fullName = req.body.fullName.trim();
+    if (req.body.phone !== undefined) userUpdate.phone = req.body.phone.trim();
+
+    if (req.body.businessName !== undefined) providerUpdate.businessName = req.body.businessName.trim();
+    if (req.body.description !== undefined) providerUpdate.description = req.body.description.trim();
+    if (req.body.experienceYears !== undefined) providerUpdate.experienceYears = req.body.experienceYears;
+    if (req.body.serviceAreas !== undefined) {
+      providerUpdate.serviceAreas = [...new Set(req.body.serviceAreas.map((item) => item.trim()).filter(Boolean))];
+    }
+    if (req.body.availabilityStatus !== undefined) {
+      providerUpdate.availabilityStatus = req.body.availabilityStatus;
+    }
+
+    if (req.body.categories !== undefined) {
+      const uniqueCatIds = [...new Set(req.body.categories)];
+      if (uniqueCatIds.length > 0) {
+        const activeCats = await ServiceCategory.find({
+          _id: { $in: uniqueCatIds },
+          isActive: true,
+        }).select("_id").lean();
+        if (activeCats.length !== uniqueCatIds.length) {
+          return res.status(400).json({
+            success: false,
+            message: "One or more selected categories are invalid or inactive.",
+          });
+        }
+      }
+      providerUpdate.categories = uniqueCatIds;
+    }
+
+    if (req.body.services !== undefined) {
+      const uniqueSvcIds = [...new Set(req.body.services)];
+      if (uniqueSvcIds.length > 0) {
+        const activeSvcs = await Service.find({
+          _id: { $in: uniqueSvcIds },
+          isActive: true,
+        })
+          .populate("category", "isActive")
+          .select("_id category")
+          .lean();
+        const validCount = activeSvcs.filter((s) => s.category && s.category.isActive).length;
+        if (validCount !== uniqueSvcIds.length) {
+          return res.status(400).json({
+            success: false,
+            message: "One or more selected services are invalid or inactive.",
+          });
+        }
+      }
+      providerUpdate.services = uniqueSvcIds;
+    }
+
+    if (Object.keys(userUpdate).length > 0) {
+      await User.findOneAndUpdate(
+        { _id: req.user._id, role: "provider" },
+        { $set: userUpdate },
+        { runValidators: true }
+      );
+    }
+
+    const provider = await Provider.findOneAndUpdate(
+      { user: req.user._id },
+      Object.keys(providerUpdate).length > 0 ? { $set: providerUpdate } : {},
+      { new: true, runValidators: true }
+    )
+      .select("-documents")
+      .populate("user", "fullName email phone accountStatus")
+      .populate("categories", "name slug isActive")
+      .populate("services", "name slug category isActive");
+
     if (!provider) return res.status(404).json({ success: false, message: "Provider profile not found." });
     return res.json({ success: true, message: "Provider profile updated successfully.", data: provider });
   } catch {

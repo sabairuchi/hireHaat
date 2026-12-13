@@ -1,0 +1,450 @@
+/* ==========================================================================
+   HireHaat Privacy Policy Page
+   Palette: Yellow (#FACC15), Black (#111111), White (#FFFFFF), Warm Off-White (#F5F3EE)
+   ========================================================================== */
+
+@keyframes ppFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pp-page {
+  min-height: 100vh;
+  background: #ffffff;
+  color: #111111;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-x: hidden;
+}
+
+.pp-wrap {
+  max-width: 1140px;
+  margin: 0 auto;
+}
+
+/* --------------------------------------------------------------------------
+   1. PRIVACY HERO SECTION
+   -------------------------------------------------------------------------- */
+.pp-hero {
+  position: relative;
+  background: #ffffff;
+  padding: 72px 24px 56px;
+  border-bottom: 1px solid #f1f5f9;
+  overflow: hidden;
+}
+
+.pp-hero-orb {
+  position: absolute;
+  top: -90px;
+  right: 8%;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.2) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.pp-hero-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 780px;
+  margin: 0 auto;
+  text-align: center;
+  animation: ppFadeUp 0.55s ease both;
+}
+
+.pp-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fef9c3;
+  border: 1px solid #fde047;
+  color: #854d0e;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+
+.pp-hero-title {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: clamp(34px, 4.4vw, 52px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: #111111;
+}
+
+.pp-hero-sub {
+  margin: 16px auto 0;
+  font-size: 16.5px;
+  line-height: 1.65;
+  color: #52525b;
+  max-width: 580px;
+}
+
+.pp-updated-pill {
+  margin-top: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #f4f4f5;
+  color: #27272a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   2. PRIVACY HIGHLIGHTS (3 CARDS)
+   -------------------------------------------------------------------------- */
+.pp-highlights {
+  background: #f5f3ee;
+  padding: 48px 24px;
+  border-bottom: 1px solid #ebe7de;
+}
+
+.pp-highlights-grid {
+  max-width: 1140px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  animation: ppFadeUp 0.6s ease 0.08s both;
+}
+
+.pp-highlight-card {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 16px;
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pp-highlight-card:hover {
+  transform: translateY(-3px);
+  border-color: #facc15;
+  box-shadow: 0 14px 28px rgba(17, 17, 17, 0.06);
+}
+
+.pp-highlight-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: #111111;
+  color: #facc15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pp-highlight-card h2 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #111111;
+}
+
+.pp-highlight-card p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #52525b;
+}
+
+/* --------------------------------------------------------------------------
+   3. TWO-COLUMN DOCUMENT + STICKY TOC
+   -------------------------------------------------------------------------- */
+.pp-doc-section {
+  background: #ffffff;
+  padding: 64px 24px 80px;
+}
+
+.pp-doc-layout {
+  max-width: 1140px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+
+/* Desktop Sticky TOC */
+.pp-toc-sidebar {
+  position: sticky;
+  top: 92px;
+  background: #fafafa;
+  border: 1px solid #e4e4e7;
+  border-radius: 16px;
+  padding: 20px 14px;
+}
+
+.pp-toc-title {
+  margin: 0 0 12px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #52525b;
+}
+
+.pp-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pp-toc-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: none;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: #3f3f46;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.2s ease;
+}
+
+.pp-toc-btn:hover {
+  background: #f4f4f5;
+  color: #111111;
+}
+
+.pp-toc-btn.active {
+  background: #fffbeb;
+  border-left-color: #facc15;
+  color: #111111;
+  font-weight: 700;
+}
+
+.pp-toc-num {
+  font-size: 11px;
+  font-weight: 800;
+  color: #a16207;
+  min-width: 20px;
+}
+
+/* Mobile Collapsible "On This Page" */
+.pp-mobile-toc {
+  display: none;
+  margin-bottom: 24px;
+  border: 1px solid #e4e4e7;
+  border-radius: 14px;
+  background: #fafafa;
+  overflow: hidden;
+}
+
+.pp-mobile-toc-trigger {
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  background: transparent;
+  color: #111111;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.pp-mobile-toc-panel {
+  padding: 0 12px 14px;
+  border-top: 1px solid #e4e4e7;
+}
+
+/* Prose Content */
+.pp-article-col {
+  max-width: 72ch;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.pp-section-block {
+  scroll-margin-top: 96px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.pp-section-block:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.pp-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pp-section-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #fef9c3;
+  border: 1px solid #fde047;
+  color: #854d0e;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.pp-section-heading {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: #111111;
+  letter-spacing: -0.015em;
+}
+
+.pp-paragraph {
+  margin: 0 0 12px;
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: #27272a;
+  white-space: pre-line;
+}
+
+.pp-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.pp-review-box {
+  margin-top: 14px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #facc15;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #78350f;
+}
+
+/* --------------------------------------------------------------------------
+   4. FINAL PRIVACY CONTACT SECTION
+   -------------------------------------------------------------------------- */
+.pp-cta-section {
+  background: #111111;
+  color: #ffffff;
+  padding: 76px 24px;
+  text-align: center;
+}
+
+.pp-cta-inner {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.pp-cta-inner h2 {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: clamp(28px, 3.2vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.pp-cta-inner p {
+  margin: 14px 0 26px;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.pp-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 24px;
+  border-radius: 12px;
+  background: #facc15;
+  color: #111111;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.pp-cta-btn:hover {
+  background: #eab308;
+  transform: translateY(-2px);
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE BREAKPOINTS
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .pp-highlights-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pp-doc-layout {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .pp-toc-sidebar {
+    display: none;
+  }
+
+  .pp-mobile-toc {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .pp-hero {
+    padding: 48px 16px 40px;
+  }
+
+  .pp-highlights,
+  .pp-doc-section,
+  .pp-cta-section {
+    padding: 44px 16px;
+  }
+
+  .pp-section-heading {
+    font-size: 19.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-hero-inner,
+  .pp-highlights-grid {
+    animation: none;
+  }
+
+  .pp-highlight-card,
+  .pp-toc-btn,
+  .pp-cta-btn {
+    transition: none;
+  }
+}

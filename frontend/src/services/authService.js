@@ -4,20 +4,31 @@ import apiClient, { setAccessToken } from "./apiClient";
  * Register a new customer account via POST /api/auth/register
  */
 export async function registerCustomer({ fullName, email, phone, password }) {
+  return registerWithRole({ fullName, email, phone, password, role: "customer" });
+}
+
+/**
+ * Register a new service provider account via POST /api/auth/register
+ */
+export async function registerProvider({ fullName, email, phone, password }) {
+  return registerWithRole({ fullName, email, phone, password, role: "provider" });
+}
+
+async function registerWithRole({ fullName, email, phone, password, role }) {
   const response = await apiClient.post("/auth/register", {
     fullName: fullName.trim(),
     email: email.trim().toLowerCase(),
     phone: phone.trim(),
     password,
-    role: "customer",
+    role,
   });
   return response.data;
 }
 
 /**
- * Authenticate user via POST /api/auth/login and enforce customer role
+ * Shared login + role enforcement helper
  */
-export async function loginCustomer({ email, password }) {
+async function loginWithRole({ email, password, expectedRole, verifyEndpoint, portalLabel }) {
   const response = await apiClient.post("/auth/login", {
     email: email.trim().toLowerCase(),
     password,
@@ -31,8 +42,7 @@ export async function loginCustomer({ email, password }) {
     throw new Error("Invalid authentication response from server.");
   }
 
-  // Strict customer role validation before accepting session
-  if (user.role !== "customer") {
+  if (user.role !== expectedRole) {
     try {
       await apiClient.post("/auth/logout", {});
     } catch {
@@ -40,7 +50,7 @@ export async function loginCustomer({ email, password }) {
     }
     setAccessToken(null);
     const roleError = new Error(
-      `This account is registered as "${user.role}". Please sign in using the ${user.role} portal instead of Customer Login.`
+      `This account is registered as "${user.role}". Please sign in using the ${user.role} portal instead of ${portalLabel}.`
     );
     roleError.code = "ROLE_MISMATCH";
     throw roleError;
@@ -48,14 +58,53 @@ export async function loginCustomer({ email, password }) {
 
   setAccessToken(accessToken);
 
-  // Confirm customer-only route access with backend authorizeRoles("customer")
-  await apiClient.get("/auth/customer-only");
+  // Confirm role-specific route access with backend authorizeRoles(...)
+  await apiClient.get(verifyEndpoint);
 
   return {
     accessToken,
     user,
     message: payload.message,
   };
+}
+
+/**
+ * Authenticate user via POST /api/auth/login and enforce customer role
+ */
+export async function loginCustomer({ email, password }) {
+  return loginWithRole({
+    email,
+    password,
+    expectedRole: "customer",
+    verifyEndpoint: "/auth/customer-only",
+    portalLabel: "Customer Login",
+  });
+}
+
+/**
+ * Authenticate user via POST /api/auth/login and enforce provider role
+ */
+export async function loginProvider({ email, password }) {
+  return loginWithRole({
+    email,
+    password,
+    expectedRole: "provider",
+    verifyEndpoint: "/auth/provider-only",
+    portalLabel: "Provider Login",
+  });
+}
+
+/**
+ * Authenticate user via POST /api/auth/login and enforce admin role
+ */
+export async function loginAdmin({ email, password }) {
+  return loginWithRole({
+    email,
+    password,
+    expectedRole: "admin",
+    verifyEndpoint: "/auth/admin-only",
+    portalLabel: "Admin Portal",
+  });
 }
 
 /**
@@ -105,5 +154,16 @@ export async function requestPasswordReset(email) {
   const response = await apiClient.post("/auth/forgot-password", {
     email: email.trim().toLowerCase(),
   });
+  return response.data;
+}
+
+/**
+ * Reset account password via POST /api/auth/reset-password/:token
+ */
+export async function resetPassword({ token, password }) {
+  const response = await apiClient.post(
+    `/auth/reset-password/${encodeURIComponent(token)}`,
+    { password }
+  );
   return response.data;
 }

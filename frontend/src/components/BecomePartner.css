@@ -217,26 +217,24 @@
 }
 
 @keyframes bpFloatA {
-
   0%,
   100% {
-    margin-top: 0px;
+    transform: translateY(-12px);
   }
 
   50% {
-    margin-top: -6px;
+    transform: translateY(-18px);
   }
 }
 
 @keyframes bpFloatB {
-
   0%,
   100% {
-    margin-top: 0px;
+    transform: translateY(12px);
   }
 
   50% {
-    margin-top: 6px;
+    transform: translateY(18px);
   }
 }
 

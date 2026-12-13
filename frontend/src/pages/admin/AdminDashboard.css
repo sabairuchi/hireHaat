@@ -1,0 +1,577 @@
+.adash-shell {
+  min-height: 100vh;
+  display: flex;
+  background: #f8f8f7;
+  color: #111111;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Sidebar */
+.adash-sidebar {
+  width: 274px;
+  flex-shrink: 0;
+  background: #111111;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 16px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  border-right: 1px solid #222222;
+  z-index: 40;
+}
+
+.adash-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.adash-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.adash-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+}
+
+.adash-sidebar::-webkit-scrollbar-thumb:hover {
+  background: rgba(250, 204, 21, 0.55);
+}
+
+.adash-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.adash-brand-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #facc15;
+  color: #111111;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.adash-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.adash-nav-group-label {
+  padding: 10px 12px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.adash-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.adash-nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.adash-nav-item.active {
+  background: #facc15;
+  color: #111111;
+  font-weight: 700;
+}
+
+.adash-nav-sub {
+  padding-left: 22px;
+}
+
+.adash-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+  flex-shrink: 0;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.adash-nav-logout {
+  color: #fca5a5;
+}
+
+.adash-nav-logout:hover {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fecaca;
+}
+
+/* Main Content */
+.adash-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.adash-mobile-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: #111111;
+  color: #ffffff;
+  position: sticky;
+  top: 0;
+  z-index: 35;
+}
+
+.adash-content {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 28px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.adash-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.adash-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.adash-subtitle {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #52525b;
+}
+
+/* Summary Cards */
+.adash-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.adash-stats-grid.adash-stats-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.adash-stat-card {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.04);
+}
+
+.adash-stat-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6b7280;
+}
+
+.adash-stat-num {
+  margin-top: 8px;
+  font-size: 28px;
+  font-weight: 800;
+  color: #111111;
+}
+
+/* Buttons */
+.adash-btn-yellow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  border: none;
+  background: #facc15;
+  color: #111111;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.adash-btn-yellow:hover:not(:disabled) {
+  background: #eab308;
+}
+
+.adash-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #111111;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adash-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Summary Cards Grid + Subtle Entrance & Hover Animations */
+@keyframes adashCardFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.adash-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.adash-summary-card {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-top: 3px solid #facc15;
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.04);
+  animation: adashCardFadeUp 0.35s ease both;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.adash-summary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(17, 17, 17, 0.08);
+  border-color: #d4d4d8;
+  border-top-color: #eab308;
+}
+
+.adash-summary-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #71717a;
+  margin-bottom: 6px;
+}
+
+.adash-summary-value {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  color: #111111;
+  line-height: 1.1;
+}
+
+/* Filter Toolbar */
+.adash-toolbar {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.adash-toolbar input,
+.adash-toolbar select {
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid #d4d4d8;
+  font-size: 13.5px;
+  background: #ffffff;
+  color: #111111;
+}
+
+.adash-toolbar input {
+  flex: 1;
+  min-width: 200px;
+}
+
+/* Table */
+.adash-table-card {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(17, 17, 17, 0.04);
+}
+
+.adash-table-scroll {
+  overflow-x: auto;
+}
+
+.adash-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 820px;
+}
+
+.adash-table th {
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+  background: #fafafa;
+  padding: 13px 16px;
+  border-bottom: 1px solid #e4e4e7;
+}
+
+.adash-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 13.5px;
+  vertical-align: middle;
+}
+
+.adash-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: center top;
+  background: #f4f4f5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #111111;
+  border: 1px solid #e4e4e7;
+}
+
+.adash-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.adash-status.published {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.adash-status.hidden {
+  background: #f4f4f5;
+  color: #52525b;
+}
+
+.adash-actions-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Modal */
+.adash-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 17, 17, 0.58);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 80;
+}
+
+.adash-modal {
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 26px;
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.25);
+}
+
+.adash-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
+  margin-bottom: 18px;
+}
+
+.adash-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.adash-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.adash-field.full {
+  grid-column: 1 / -1;
+}
+
+.adash-field label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.adash-field input,
+.adash-field select,
+.adash-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #d4d4d8;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.adash-services-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  background: #fafafa;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.adash-service-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.adash-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.adash-preview-img {
+  width: 68px;
+  height: 68px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 1px solid #d4d4d8;
+}
+
+.adash-backdrop {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .adash-stats-grid,
+  .adash-stats-grid.adash-stats-4 {
+    grid-template-columns: 1fr;
+  }
+
+  .adash-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+  }
+
+  .adash-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .adash-mobile-bar {
+    display: flex;
+  }
+
+  .adash-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 17, 17, 0.5);
+    z-index: 38;
+  }
+}
+
+@media (max-width: 640px) {
+  .adash-content {
+    padding: 18px 14px 36px;
+  }
+
+  .adash-form-grid,
+  .adash-services-grid {
+    grid-template-columns: 1fr;
+  }
+}

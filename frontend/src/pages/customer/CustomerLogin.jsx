@@ -178,18 +178,14 @@ export default function CustomerLogin() {
             <label htmlFor="customer-login-password" className="auth-label">
               Password
             </label>
-            <button
-              type="button"
+            <Link
+              to="/forgot-password"
+              state={{ portal: "customer", email: email.trim() }}
               className="auth-inline-link-btn"
-              onClick={() => {
-                setForgotOpen((prev) => !prev);
-                setForgotEmail(email);
-                setForgotError("");
-                setForgotMessage("");
-              }}
+              style={{ textDecoration: "none" }}
             >
               Forgot Password?
-            </button>
+            </Link>
           </div>
 
           <PasswordInput

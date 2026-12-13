@@ -165,10 +165,10 @@
 
 @keyframes cxFloat {
   0%, 100% {
-    margin-top: 0px;
+    translate: 0 0px;
   }
   50% {
-    margin-top: -5px;
+    translate: 0 -5px;
   }
 }
 

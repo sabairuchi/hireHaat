@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { ChevronDown, Globe, X } from "lucide-react";
 import "./Footer.css";
 
@@ -54,10 +55,6 @@ export default function Footer({
     if (target) {
       target.scrollIntoView({ behavior: "smooth" });
     }
-  };
-
-  const openInfoNotice = (title, summary) => {
-    setInfoModal({ title, summary });
   };
 
   return (
@@ -129,60 +126,49 @@ export default function Footer({
                 </button>
               </li>
               <li>
-                <button
-                  type="button"
+                <Link
+                  to="/services"
                   className="ft-link-btn"
-                  onClick={() => scrollToSection("most-booked-services")}
+                  style={{ textDecoration: "none", display: "inline-block" }}
                 >
                   All Services
-                </button>
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
+                <Link
+                  to="/services/beauty-wellness"
                   className="ft-link-btn"
-                  onClick={() =>
-                    scrollToSection("discover-hirehaat", "Beauty & Wellness")
-                  }
+                  style={{ textDecoration: "none", display: "inline-block" }}
                 >
                   Beauty &amp; Wellness
-                </button>
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
+                <Link
+                  to="/services/repairing-maintenance"
                   className="ft-link-btn"
-                  onClick={() =>
-                    scrollToSection(
-                      "home-repairs-upgrades",
-                      "Repairing & Maintenance"
-                    )
-                  }
+                  style={{ textDecoration: "none", display: "inline-block" }}
                 >
-                  Home Repairs &amp; Maintenance
-                </button>
+                  Repairing &amp; Maintenance
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
+                <Link
+                  to="/services/home-cleaning"
                   className="ft-link-btn"
-                  onClick={() =>
-                    scrollToSection("explore-services", "Home Cleaning")
-                  }
+                  style={{ textDecoration: "none", display: "inline-block" }}
                 >
                   Home Cleaning
-                </button>
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
+                <Link
+                  to="/services/education"
                   className="ft-link-btn"
-                  onClick={() =>
-                    scrollToSection("education-services", "Education")
-                  }
+                  style={{ textDecoration: "none", display: "inline-block" }}
                 >
                   Education
-                </button>
+                </Link>
               </li>
             </ul>
           </div>
@@ -222,18 +208,13 @@ export default function Footer({
                 </button>
               </li>
               <li>
-                <button
-                  type="button"
+                <Link
+                  to="/help"
                   className="ft-link-btn"
-                  onClick={() =>
-                    openInfoNotice(
-                      "Help & Support",
-                      "Customer support documentation and live ticket assistance will connect here once support endpoints are configured."
-                    )
-                  }
+                  style={{ textDecoration: "none", display: "inline-block" }}
                 >
                   Help &amp; Support
-                </button>
+                </Link>
               </li>
             </ul>
           </div>
@@ -292,69 +273,49 @@ export default function Footer({
             </button>
             <ul className="ft-link-list">
               <li>
-                <button
-                  type="button"
+                <Link
+                  to="/about"
                   className="ft-link-btn"
-                  onClick={() => scrollToSection("discover-hirehaat")}
+                  style={{ textDecoration: "none", display: "inline-block" }}
                 >
                   About Us
-                </button>
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
+                <Link
+                  to="/contact"
                   className="ft-link-btn"
-                  onClick={() =>
-                    openInfoNotice(
-                      "Contact Us",
-                      "Official HireHaat contact channels will appear here once configured."
-                    )
-                  }
+                  style={{ textDecoration: "none", display: "inline-block" }}
                 >
                   Contact Us
-                </button>
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
+                <Link
+                  to="/privacy-policy"
                   className="ft-link-btn"
-                  onClick={() =>
-                    openInfoNotice(
-                      "Privacy Policy",
-                      "HireHaat's Privacy Policy page will be linked here once published."
-                    )
-                  }
+                  style={{ textDecoration: "none", display: "inline-block" }}
                 >
                   Privacy Policy
-                </button>
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
+                <Link
+                  to="/terms-and-conditions"
                   className="ft-link-btn"
-                  onClick={() =>
-                    openInfoNotice(
-                      "Terms & Conditions",
-                      "HireHaat's Terms & Conditions page will be linked here once published."
-                    )
-                  }
+                  style={{ textDecoration: "none", display: "inline-block" }}
                 >
                   Terms &amp; Conditions
-                </button>
+                </Link>
               </li>
               <li>
-                <button
-                  type="button"
+                <Link
+                  to="/refund-policy"
                   className="ft-link-btn"
-                  onClick={() =>
-                    openInfoNotice(
-                      "Refund Policy",
-                      "HireHaat's Refund Policy page will be linked here once published."
-                    )
-                  }
+                  style={{ textDecoration: "none", display: "inline-block" }}
                 >
                   Refund Policy
-                </button>
+                </Link>
               </li>
             </ul>
           </div>
@@ -367,48 +328,33 @@ export default function Footer({
           </p>
 
           <div className="ft-bottom-legal">
-            <button
-              type="button"
+            <Link
+              to="/privacy-policy"
               className="ft-legal-link"
-              onClick={() =>
-                openInfoNotice(
-                  "Privacy Policy",
-                  "HireHaat's Privacy Policy page will be linked here once published."
-                )
-              }
+              style={{ textDecoration: "none" }}
             >
               Privacy Policy
-            </button>
+            </Link>
             <span className="ft-legal-sep" aria-hidden="true">
               •
             </span>
-            <button
-              type="button"
+            <Link
+              to="/terms-and-conditions"
               className="ft-legal-link"
-              onClick={() =>
-                openInfoNotice(
-                  "Terms & Conditions",
-                  "HireHaat's Terms & Conditions page will be linked here once published."
-                )
-              }
+              style={{ textDecoration: "none" }}
             >
               Terms &amp; Conditions
-            </button>
+            </Link>
             <span className="ft-legal-sep" aria-hidden="true">
               •
             </span>
-            <button
-              type="button"
+            <Link
+              to="/refund-policy"
               className="ft-legal-link"
-              onClick={() =>
-                openInfoNotice(
-                  "Refund Policy",
-                  "HireHaat's Refund Policy page will be linked here once published."
-                )
-              }
+              style={{ textDecoration: "none" }}
             >
               Refund Policy
-            </button>
+            </Link>
           </div>
         </div>
       </div>

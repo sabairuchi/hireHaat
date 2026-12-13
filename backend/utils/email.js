@@ -5,7 +5,14 @@ export const isPasswordResetEmailConfigured = () => Boolean(
 );
 
 export const sendPasswordResetEmail = async ({ to, token }) => {
-  if (!isPasswordResetEmailConfigured()) return false;
+  const configured = isPasswordResetEmailConfigured();
+  console.log("[PasswordResetEmail] sendPasswordResetEmail called", {
+    hasResendApiKey: Boolean(process.env.RESEND_API_KEY),
+    hasEmailFrom: Boolean(process.env.EMAIL_FROM),
+    hasFrontendUrl: Boolean(process.env.FRONTEND_URL),
+    configured,
+  });
+  if (!configured) return false;
 
   const resetLink = `${process.env.FRONTEND_URL.replace(/\/$/, "")}/reset-password/${encodeURIComponent(token)}`;
   try {
@@ -22,8 +29,30 @@ export const sendPasswordResetEmail = async ({ to, token }) => {
         html: `<p>Use the link below to reset your password. It expires in 15 minutes.</p><p><a href="${resetLink}">Reset password</a></p>`,
       }),
     });
+
+    const rawBody = typeof response.text === "function" ? await response.text() : "";
+    let parsedBody = rawBody;
+    if (rawBody) {
+      try {
+        parsedBody = JSON.parse(rawBody);
+      } catch {
+        // Keep raw text if response is not JSON
+      }
+    }
+
+    console.log("[PasswordResetEmail] Resend HTTP status:", response.status);
+    if (!response.ok) {
+      console.error("[PasswordResetEmail] Resend error response:", parsedBody);
+    } else {
+      console.log("[PasswordResetEmail] Resend success response:", parsedBody);
+    }
+
     return response.ok;
-  } catch {
+  } catch (error) {
+    console.error(
+      "[PasswordResetEmail] Network/fetch exception:",
+      error?.message || error
+    );
     return false;
   }
 };

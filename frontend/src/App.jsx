@@ -30,6 +30,27 @@ import { useAuth } from "./context/AuthContext";
 import CustomerLogin from "./pages/customer/CustomerLogin";
 import CustomerRegister from "./pages/customer/CustomerRegister";
 import CustomerDashboard from "./pages/customer/CustomerDashboard";
+import ProviderLogin from "./pages/provider/ProviderLogin";
+import ProviderRegister from "./pages/provider/ProviderRegister";
+import ProviderDashboard from "./pages/provider/ProviderDashboard";
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import ResetPassword from "./pages/auth/ResetPassword";
+import AdminLogin from "./pages/admin/AdminLogin";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AboutUs from "./pages/public/AboutUs";
+import ContactUs from "./pages/public/ContactUs";
+import AllServices from "./pages/public/AllServices";
+import ServiceDetails from "./pages/public/ServiceDetails";
+import PrivacyPolicy from "./pages/public/PrivacyPolicy";
+import TermsAndConditions from "./pages/public/TermsAndConditions";
+import RefundPolicy from "./pages/public/RefundPolicy";
+import HelpCenter from "./pages/public/HelpCenter";
+import HomeCleaning from "./pages/public/HomeCleaning";
+import BeautyWellness from "./pages/public/BeautyWellness";
+import RepairingMaintenance from "./pages/public/RepairingMaintenance";
+import Education from "./pages/public/Education";
+import ProfessionalsDirectory from "./pages/public/ProfessionalsDirectory";
+import ProfessionalDetails from "./pages/public/ProfessionalDetails";
 import "./index.css";
 
 const slides = [
@@ -151,7 +172,7 @@ function HomePage() {
         setSelectedLocality={setSelectedLocality}
         localities={localities}
         onLoginClick={() => navigate("/login")}
-        onBecomeProClick={() => setPortalModal("provider")}
+        onBecomeProClick={() => navigate("/provider/register")}
       />
 
       {/* 3. HERO SECTION (520px height) */}
@@ -190,113 +211,72 @@ function HomePage() {
             </div>
           </div>
         ))}
-
-        {/* Bottom-right slide indicator & visual page dots */}
-        <div className="hero-slider-controls">
-          <div className="slide-counter-badge">
-            <span className="current-slide">
-              0{activeSlide + 1}
-            </span>
-            <span className="counter-slash">/</span>
-            <span className="total-slides">0{slides.length}</span>
-          </div>
-
-          <div className="slide-dots-container">
-            {slides.map((_, i) => (
-              <button
-                key={i}
-                className={`indicator-dot ${i === activeSlide ? "active" : ""}`}
-                onClick={() => setActiveSlide(i)}
-                aria-label={`Go to slide ${i + 1}`}
-              />
-            ))}
-          </div>
-
-          <div className="slide-arrows">
-            <button
-              onClick={handlePrev}
-              className="arrow-btn"
-              aria-label="Previous slide"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              onClick={handleNext}
-              className="arrow-btn"
-              aria-label="Next slide"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
       </section>
 
       {/* 4. IN THE SPOTLIGHT PROMOTIONAL CAROUSEL */}
-      <SpotlightCarousel onCardClick={() => setPortalModal("customer")} />
+      <SpotlightCarousel onCardClick={() => navigate("/services")} />
 
       {/* 5. MOST BOOKED SERVICES CATALOGUE */}
       <MostBookedServices
         onServiceClick={(service) => {
-          setSelectedService(service);
-          setPortalModal("service");
+          const targetSlug =
+            service?.slug === "home-tutoring"
+              ? "personal-home-tutor"
+              : service?.slug;
+          if (targetSlug) {
+            navigate(`/services/${targetSlug}`);
+          } else {
+            navigate("/services");
+          }
         }}
-        onViewAllClick={() => {
-          setSelectedService(null);
-          setPortalModal("customer");
-        }}
+        onViewAllClick={() => navigate("/services")}
       />
 
       {/* 6. HIREHAAT EXPERIENCES VERTICAL VIDEO CAROUSEL */}
       <HireHaatExperiences />
 
       {/* 7. EXPLORE OUR SERVICES WIDE BANNER WITH FLOATING PHOTO STACK */}
-      <ExploreServices
-        onExploreClick={(photo) => {
-          if (photo) {
-            setSelectedService({
-              name: photo.label,
-              category: "Explore Our Services",
-              startingPrice: null,
-            });
-            setPortalModal("service");
-          } else {
-            setSelectedService(null);
-            setPortalModal("customer");
-          }
-        }}
-      />
+      <ExploreServices onExploreClick={() => navigate("/services")} />
 
       {/* 8. HOME REPAIRS & UPGRADES HORIZONTAL CAROUSEL */}
       <HomeRepairs
         onAddService={(service) => {
-          setSelectedService({
-            ...service,
-            name: service.selectedVariant
-              ? `${service.name} (${service.selectedVariant})`
-              : service.name,
-          });
-          setPortalModal("service");
+          const slug =
+            service?.slug ||
+            String(service?.name || "")
+              .toLowerCase()
+              .trim()
+              .replace(/&/g, "and")
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/^-+|-+$/g, "");
+          navigate(slug ? `/services/${slug}` : "/services/repairing-maintenance");
         }}
         onCardClick={(service) => {
-          setSelectedService({
-            ...service,
-            name: service.selectedVariant
-              ? `${service.name} (${service.selectedVariant})`
-              : service.name,
-          });
-          setPortalModal("service");
+          const slug =
+            service?.slug ||
+            String(service?.name || "")
+              .toLowerCase()
+              .trim()
+              .replace(/&/g, "and")
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/^-+|-+$/g, "");
+          navigate(slug ? `/services/${slug}` : "/services/repairing-maintenance");
         }}
-        onSeeAllClick={() => {
-          setSelectedService(null);
-          setPortalModal("customer");
-        }}
+        onSeeAllClick={() => navigate("/services/repairing-maintenance")}
       />
 
       {/* 9. EDUCATION SERVICES SECTION */}
       <EducationServices
         onBookService={(service) => {
-          setSelectedService(service);
-          setPortalModal("service");
+          const slug =
+            service?.slug ||
+            String(service?.name || "")
+              .toLowerCase()
+              .trim()
+              .replace(/&/g, "and")
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/^-+|-+$/g, "");
+          navigate(slug ? `/services/${slug}` : "/services/education");
         }}
       />
 
@@ -307,7 +287,7 @@ function HomePage() {
       <BecomePartner
         onBecomePartnerClick={() => {
           setSelectedService(null);
-          setPortalModal("provider");
+          navigate("/provider/register");
         }}
       />
 
@@ -435,7 +415,7 @@ function HomePage() {
         }}
         onOpenProviderPortal={() => {
           setSelectedService(null);
-          setPortalModal("provider");
+          navigate("/provider/login");
         }}
       />
 
@@ -529,17 +509,30 @@ function AuthBootstrapScreen() {
   );
 }
 
-function ProtectedCustomerRoute({ children }) {
-  const { isAuthenticated, isBootstrapping } = useAuth();
+function ProtectedRoute({ allowedRole, loginPath, children }) {
+  const { user, isAuthenticated, isBootstrapping } = useAuth();
   if (isBootstrapping) return <AuthBootstrapScreen />;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) return <Navigate to={loginPath} replace />;
+  if (user?.role !== allowedRole) {
+    const fallback =
+      user?.role === "admin"
+        ? "/admin/dashboard"
+        : user?.role === "provider"
+          ? "/provider/dashboard"
+          : user?.role === "customer"
+            ? "/customer/dashboard"
+            : "/";
+    return <Navigate to={fallback} replace />;
+  }
   return children;
 }
 
 function PublicAuthRoute({ children }) {
-  const { isAuthenticated, isBootstrapping } = useAuth();
+  const { isAuthenticated, isBootstrapping, isAdmin, isProvider, isCustomer } = useAuth();
   if (isBootstrapping) return <AuthBootstrapScreen />;
-  if (isAuthenticated) return <Navigate to="/customer/dashboard" replace />;
+  if (isAuthenticated && isAdmin) return <Navigate to="/admin/dashboard" replace />;
+  if (isAuthenticated && isProvider) return <Navigate to="/provider/dashboard" replace />;
+  if (isAuthenticated && isCustomer) return <Navigate to="/customer/dashboard" replace />;
   return children;
 }
 
@@ -566,11 +559,163 @@ export default function App() {
       <Route
         path="/customer/dashboard"
         element={
-          <ProtectedCustomerRoute>
+          <ProtectedRoute allowedRole="customer" loginPath="/login">
             <CustomerDashboard />
-          </ProtectedCustomerRoute>
+          </ProtectedRoute>
         }
       />
+      <Route
+        path="/provider/login"
+        element={
+          <PublicAuthRoute>
+            <ProviderLogin />
+          </PublicAuthRoute>
+        }
+      />
+      <Route
+        path="/provider/register"
+        element={
+          <PublicAuthRoute>
+            <ProviderRegister />
+          </PublicAuthRoute>
+        }
+      />
+      <Route
+        path="/provider/dashboard"
+        element={
+          <ProtectedRoute allowedRole="provider" loginPath="/provider/login">
+            <ProviderDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/login"
+        element={
+          <PublicAuthRoute>
+            <AdminLogin />
+          </PublicAuthRoute>
+        }
+      />
+      <Route
+        path="/admin/dashboard"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/curated-providers"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="curated-providers" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/providers"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="providers" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/provider-verifications"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="provider-verifications" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/services"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="services" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/offerings"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="offerings" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/customers"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="customers" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/bookings"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="bookings" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/payments"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="payments" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/reviews"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="reviews" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/support"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="support" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/reports"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="reports" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/settings"
+        element={
+          <ProtectedRoute allowedRole="admin" loginPath="/admin/login">
+            <AdminDashboard initialSection="settings" />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/about" element={<AboutUs />} />
+      <Route path="/contact" element={<ContactUs />} />
+      <Route path="/services" element={<AllServices />} />
+      <Route path="/services/home-cleaning" element={<HomeCleaning />} />
+      <Route path="/services/beauty-wellness" element={<BeautyWellness />} />
+      <Route path="/services/repairing-maintenance" element={<RepairingMaintenance />} />
+      <Route path="/services/education" element={<Education />} />
+      <Route path="/services/:slug" element={<ServiceDetails />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+      <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+      <Route path="/refund-policy" element={<RefundPolicy />} />
+      <Route path="/help" element={<HelpCenter />} />
+      <Route path="/professionals" element={<ProfessionalsDirectory />} />
+      <Route path="/professionals/:slug" element={<ProfessionalDetails />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

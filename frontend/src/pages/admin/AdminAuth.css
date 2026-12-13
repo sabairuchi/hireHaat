@@ -1,0 +1,407 @@
+/* ==========================================================================
+   HireHaat Admin Portal Authentication — Split-Screen Layout
+   Palette: Primary Yellow (#FACC15), Deep Black (#111111), White (#FFFFFF)
+   ========================================================================== */
+
+@keyframes admFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.adm-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  background: #f8f8f7;
+  overflow-x: hidden;
+}
+
+/* Left Dark Branded Panel */
+.adm-brand-panel {
+  position: relative;
+  background: #0e0e10;
+  color: #ffffff;
+  padding: 40px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  overflow: hidden;
+}
+
+.adm-brand-panel::before {
+  content: "";
+  position: absolute;
+  top: -120px;
+  right: -120px;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.adm-brand-panel::after {
+  content: "";
+  position: absolute;
+  bottom: -140px;
+  left: -100px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.08) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.adm-top-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.adm-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+}
+
+.adm-logo-hire {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.adm-logo-hire.dark {
+  color: #111111;
+  font-size: 23px;
+}
+
+.adm-logo-haat {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #111111;
+  background: #facc15;
+  padding: 3px 9px;
+  border-radius: 7px;
+  line-height: 1.1;
+}
+
+.adm-restricted-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.34);
+  color: #facc15;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.adm-hero-copy {
+  position: relative;
+  z-index: 2;
+  animation: admFadeUp 0.5s ease both;
+}
+
+.adm-hero-heading {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: clamp(28px, 2.7vw, 38px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  max-width: 470px;
+}
+
+.adm-hero-heading span {
+  color: #facc15;
+}
+
+.adm-hero-desc {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.72);
+  max-width: 450px;
+}
+
+/* Admin Security & Governance Visual Card */
+.adm-illustration-card {
+  position: relative;
+  z-index: 2;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #17171b 0%, #111113 100%);
+  border: 1px solid rgba(250, 204, 21, 0.24);
+  padding: 24px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.adm-ill-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.adm-ill-shield {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  color: #facc15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adm-ill-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.32);
+  color: #86efac;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.adm-ill-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.adm-ill-tile {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.adm-ill-tile-icon {
+  color: #facc15;
+}
+
+.adm-ill-tile strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.adm-ill-tile span {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.35;
+}
+
+.adm-security-list {
+  position: relative;
+  z-index: 2;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adm-security-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Right Form Panel */
+.adm-form-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px 36px 36px;
+  background: #f8f8f7;
+}
+
+.adm-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 440px;
+  width: 100%;
+  margin: 0 auto 18px;
+}
+
+.adm-mobile-logo {
+  display: none;
+}
+
+.adm-form-card {
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  background: #ffffff;
+  border: 1px solid #e7e5e4;
+  border-radius: 20px;
+  padding: 34px 30px;
+  box-shadow: 0 18px 40px rgba(17, 17, 17, 0.06);
+  animation: admFadeUp 0.45s ease both;
+}
+
+.adm-form-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #111111;
+  background: #fef9c3;
+  border: 1px solid #fde047;
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.adm-form-title {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #111111;
+}
+
+.adm-form-subtitle {
+  margin: 7px 0 22px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #52525b;
+}
+
+.adm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adm-submit-btn {
+  width: 100%;
+  height: 48px;
+  margin-top: 4px;
+  border: none;
+  border-radius: 12px;
+  background: #facc15;
+  color: #111111;
+  font-family: "Inter", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(250, 204, 21, 0.28);
+  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.adm-submit-btn:hover:not(:disabled) {
+  background: #eab308;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(250, 204, 21, 0.36);
+}
+
+.adm-submit-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.adm-footer-note {
+  max-width: 440px;
+  width: 100%;
+  margin: 18px auto 0;
+  text-align: center;
+  font-size: 12px;
+  color: #71717a;
+}
+
+@media (max-width: 1024px) {
+  .adm-page {
+    grid-template-columns: 1fr;
+  }
+
+  .adm-brand-panel {
+    padding: 28px 24px;
+    gap: 20px;
+  }
+
+  .adm-form-panel {
+    padding: 24px 20px 36px;
+  }
+}
+
+@media (max-width: 640px) {
+  .adm-brand-panel {
+    display: none;
+  }
+
+  .adm-mobile-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    text-decoration: none;
+  }
+
+  .adm-form-panel {
+    padding: 16px 14px 28px;
+  }
+
+  .adm-form-card {
+    padding: 24px 18px;
+    border-radius: 16px;
+  }
+
+  .adm-form-title {
+    font-size: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-hero-copy,
+  .adm-form-card {
+    animation: none;
+  }
+
+  .adm-submit-btn {
+    transition: none;
+  }
+}

@@ -106,14 +106,38 @@ export const registerUser = async (req, res) => {
     // 5. Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // 6. Create user
+    // 6. Generate email verification token for customers only
+    let verificationToken = null;
+    let verificationTokenHash = null;
+    let emailVerificationExpires = null;
+
+    if (role === "customer") {
+      verificationToken = crypto.randomBytes(32).toString("hex");
+
+      verificationTokenHash = crypto
+        .createHash("sha256")
+        .update(verificationToken)
+        .digest("hex");
+
+      emailVerificationExpires = new Date(Date.now() + 15 * 60 * 1000);
+    }
+
+    // 7. Create user
     const userData = {
       fullName: fullName.trim(),
       email: normalizedEmail,
       phone: phone.trim(),
       password: hashedPassword,
       role,
+
+      ...(role === "customer" && {
+        isEmailVerified: false,
+        emailVerificationToken: verificationTokenHash,
+        emailVerificationExpires,
+      }),
+
     };
+
 
     // 7. Create provider profile if role is provider
     const user = role === "provider"

@@ -169,6 +169,44 @@ export const checkReviewEligibility = async (req, res) => {
   }
 };
 
+// GET /api/reviews/public (Public - approved only, safe fields)
+export const getPublicReviews = async (req, res) => {
+  try {
+    const limit = Math.min(20, Math.max(1, Number(req.query.limit) || 10));
+    const reviews = await Review.find({ status: "approved" })
+      .populate("customer", "fullName")
+      .populate({
+        path: "service",
+        select: "name slug category",
+        populate: { path: "category", select: "name" },
+      })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .lean();
+
+    const safeReviews = reviews.map((r) => ({
+      _id: r._id,
+      rating: r.rating,
+      title: r.title || "",
+      comment: r.comment,
+      createdAt: r.createdAt,
+      customerName: r.customer?.fullName || "HireHaat Customer",
+      serviceName: r.service?.name || "Service",
+      categoryName: r.service?.category?.name || "",
+    }));
+
+    return res.status(200).json({
+      success: true,
+      data: safeReviews,
+    });
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load customer reviews.",
+    });
+  }
+};
+
 // GET /api/reviews/provider/:providerId (Public - approved only)
 export const getPublicProviderReviews = async (req, res) => {
   try {

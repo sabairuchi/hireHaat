@@ -1,22 +1,56 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, GraduationCap } from "lucide-react";
-import { educationServicesData } from "../data/educationServicesData";
+import {
+  fetchPublicCatalogue,
+  resolveCatalogueImageUrl,
+  resolveServiceFallbackImage,
+} from "../services/catalogueService";
 import "./EducationServices.css";
 
-function formatStartingPrice(price) {
-  if (price === null || price === undefined) return null;
-  return `₹${price.toLocaleString("en-IN")}`;
+function formatServicePrice(service) {
+  if (service?.pricingType === "quotation") return "Quotation-based";
+  if (service?.pricingType === "fixed" && service?.basePrice != null && Number(service.basePrice) >= 0) {
+    return `₹${Number(service.basePrice).toLocaleString("en-IN")}`;
+  }
+  return "Price unavailable";
 }
 
 export default function EducationServices({
   title = "Learning Starts at Home",
   subtitle = "Personalized learning with dedicated tutors, right at your doorstep.",
-  services = educationServicesData,
-  onBookService = () => { },
+  onBookService = () => {},
 }) {
   const trackRef = useRef(null);
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicCatalogue()
+      .then(({ services: list }) => {
+        if (!active) return;
+        const arr = Array.isArray(list) ? list : [];
+        setServices(
+          arr.filter(
+            (s) =>
+              s.categorySlug === "education" ||
+              String(s.category || "").toLowerCase().includes("education")
+          )
+        );
+      })
+      .catch(() => {
+        if (active) setError("Unable to load education services.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const updateScrollButtons = useCallback(() => {
     const track = trackRef.current;
@@ -41,8 +75,6 @@ export default function EducationServices({
       behavior: "smooth",
     });
   };
-
-  const hasSampleContent = services.some((item) => item.isSample);
 
   return (
     <section
@@ -87,46 +119,69 @@ export default function EducationServices({
         </div>
 
         {/* Horizontal Carousel */}
+        {loading ? (
+          <div className="edu-carousel-track">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="edu-service-card" style={{ minHeight: 280, opacity: 0.6 }}>
+                <div className="edu-card-media" style={{ background: "#f4f4f5" }} />
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div style={{ padding: "20px 0", textAlign: "center", color: "#52525b" }}>{error}</div>
+        ) : services.length === 0 ? (
+          <div style={{ padding: "20px 0", textAlign: "center", color: "#52525b" }}>
+            No education services are currently available.
+          </div>
+        ) : (
         <div
           ref={trackRef}
           className="edu-carousel-track"
           onScroll={updateScrollButtons}
         >
           {services.map((service) => {
-            const formattedPrice = formatStartingPrice(service.startingPrice);
+            const priceLabel = formatServicePrice(service);
+            const imgUrl =
+              resolveCatalogueImageUrl(service.image) ||
+              resolveServiceFallbackImage(service, "Education");
 
             return (
               <article
-                key={service.id}
+                key={service._id || service.slug}
                 className="edu-service-card"
                 onClick={() => onBookService(service)}
               >
                 <div className="edu-card-media">
-                  <img
-                    src={service.image}
-                    alt={service.name}
-                    className="edu-card-image"
-                    loading="lazy"
-                  />
+                  {imgUrl ? (
+                    <img
+                      src={imgUrl}
+                      alt={service.name}
+                      className="edu-card-image"
+                      loading="lazy"
+                      onError={(e) => {
+                        const fallback = resolveServiceFallbackImage(
+                          { ...service, image: null },
+                          "Education"
+                        );
+                        if (fallback && e.currentTarget.src !== fallback) {
+                          e.currentTarget.src = fallback;
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div className="edu-card-image" style={{ background: "#f4f4f5" }} />
+                  )}
                 </div>
 
                 <div className="edu-card-body">
                   <h3 className="edu-card-title">{service.name}</h3>
-                  <p className="edu-card-desc">{service.description}</p>
+                  <p className="edu-card-desc">{service.shortDescription || service.description}</p>
 
-                  {/* Render tutor info or pricing ONLY when actual data is available */}
-                  {(service.tutorInfo || formattedPrice) && (
-                    <div className="edu-card-meta">
-                      {service.tutorInfo && (
-                        <span className="edu-tutor-info">{service.tutorInfo}</span>
-                      )}
-                      {formattedPrice && (
-                        <span className="edu-price-info">
-                          Starts at <strong>{formattedPrice}</strong>
-                        </span>
-                      )}
-                    </div>
-                  )}
+                  <div className="edu-card-meta">
+                    <span className="edu-price-info">
+                      <strong>{priceLabel}</strong>
+                    </span>
+                  </div>
 
                   <div className="edu-card-footer">
                     <button
@@ -137,7 +192,7 @@ export default function EducationServices({
                         onBookService(service);
                       }}
                     >
-                      <span>Book Now</span>
+                      <span>View Details</span>
                       <ArrowRight size={14} className="edu-book-arrow" />
                     </button>
                   </div>
@@ -146,6 +201,7 @@ export default function EducationServices({
             );
           })}
         </div>
+        )}
       </div>
     </section>
   );

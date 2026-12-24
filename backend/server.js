@@ -19,6 +19,7 @@ import { handleWebhook } from "./controllers/paymentController.js";
 import { serveCuratedProviderImage } from "./controllers/curatedProviderController.js";
 import { serveCatalogueImage } from "./controllers/catalogueController.js";
 import { ensureCatalogueSeeded } from "./utils/seedCatalogue.js";
+import { loginLimiter } from "./middleware/authLimiter.js";
 
 dotenv.config();
 
@@ -52,17 +53,9 @@ const limiter = rateLimit({
   },
 });
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: { success: false, message: "Too many authentication attempts. Please try again later." },
-});
 
 app.use("/api", limiter);
 
-app.use("/api/auth", authLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/customer", customerRoutes);
 app.use("/api/provider", providerRoutes);

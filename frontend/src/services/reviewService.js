@@ -18,6 +18,11 @@ export const getProviderMyReviews = async () => {
   };
 };
 
+export const getPublicReviews = async (limit = 10) => {
+  const { data } = await api.get("/reviews/public", { params: { limit } });
+  return data?.data || [];
+};
+
 export const getPublicProviderReviews = async (providerId, params = {}) => {
   const { data } = await api.get(`/reviews/provider/${providerId}`, { params });
   return {

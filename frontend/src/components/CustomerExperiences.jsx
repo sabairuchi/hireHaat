@@ -1,15 +1,63 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Quote } from "lucide-react";
-import { customerExperiencesData } from "../data/customerExperiencesData";
+import { getPublicReviews } from "../services/reviewService";
 import "./CustomerExperiences.css";
 
-export default function CustomerExperiences({
-  testimonials = customerExperiencesData,
-}) {
-  const [selectedIndex, setSelectedIndex] = useState(
-    Math.min(4, Math.max(0, testimonials.length - 1))
-  );
+export default function CustomerExperiences() {
+  const [testimonials, setTestimonials] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+
+  const loadReviews = useCallback(() => {
+    setLoading(true);
+    setError("");
+    getPublicReviews(10)
+      .then((list) => {
+        const mapped = (Array.isArray(list) ? list : []).map((r) => ({
+          id: r._id,
+          name: r.customerName || "HireHaat Customer",
+          service: r.serviceName || "Service",
+          rating: r.rating,
+          quote: r.comment,
+        }));
+        setTestimonials(mapped);
+        setSelectedIndex(0);
+      })
+      .catch(() => {
+        setError("Unable to load customer experiences.");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    getPublicReviews(10)
+      .then((list) => {
+        if (!active) return;
+        const mapped = (Array.isArray(list) ? list : []).map((r) => ({
+          id: r._id,
+          name: r.customerName || "HireHaat Customer",
+          service: r.serviceName || "Service",
+          rating: r.rating,
+          quote: r.comment,
+        }));
+        setTestimonials(mapped);
+        setSelectedIndex(0);
+      })
+      .catch(() => {
+        if (active) setError("Unable to load customer experiences.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const trackRef = useRef(null);
   const itemRefs = useRef([]);
@@ -47,7 +95,38 @@ export default function CustomerExperiences({
     centerPortrait(selectedIndex);
   }, [selectedIndex, total, centerPortrait]);
 
-  if (total === 0) return null;
+  if (loading) {
+    return (
+      <section className="cust-exp-section" id="customer-experiences">
+        <div className="cust-exp-container" style={{ textAlign: "center", padding: "48px 16px", color: "#71717a" }}>
+          Loading customer experiences...
+        </div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="cust-exp-section" id="customer-experiences">
+        <div className="cust-exp-container" style={{ textAlign: "center", padding: "48px 16px", color: "#52525b" }}>
+          <p style={{ margin: "0 0 12px" }}>{error}</p>
+          <button type="button" className="cust-exp-nav-btn" onClick={loadReviews} style={{ width: "auto", padding: "0 16px" }}>
+            Retry
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (total === 0) {
+    return (
+      <section className="cust-exp-section" id="customer-experiences">
+        <div className="cust-exp-container" style={{ textAlign: "center", padding: "48px 16px", color: "#71717a" }}>
+          Customer reviews will appear here once approved.
+        </div>
+      </section>
+    );
+  }
 
   const activeCustomer = testimonials[selectedIndex] || testimonials[0];
 

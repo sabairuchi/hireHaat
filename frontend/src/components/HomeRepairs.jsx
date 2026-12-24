@@ -1,31 +1,60 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Clock, Plus, Star } from "lucide-react";
-import { homeRepairsServicesDemo } from "../data/homeRepairsData";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Clock, Plus } from "lucide-react";
+import {
+  fetchPublicCatalogue,
+  resolveCatalogueImageUrl,
+  resolveServiceFallbackImage,
+} from "../services/catalogueService";
 import "./HomeRepairs.css";
 
-function formatInr(amount) {
-  if (amount === null || amount === undefined) return "Price on request";
-  return `₹${amount.toLocaleString("en-IN")}`;
+function formatServicePrice(service) {
+  if (service?.pricingType === "quotation") return "Quotation-based";
+  if (service?.pricingType === "fixed" && service?.basePrice != null && Number(service.basePrice) >= 0) {
+    return `₹${Number(service.basePrice).toLocaleString("en-IN")}`;
+  }
+  return "Price unavailable";
 }
 
 export default function HomeRepairs({
   title = "Home Repairs & Upgrades",
   subtitle = "Quick fixes, installations, and everyday home maintenance by verified pros.",
   seeAllLabel = "See All",
-  services = homeRepairsServicesDemo,
-  onAddService = () => { },
-  onCardClick = () => { },
-  onSeeAllClick = () => { },
+  onAddService = () => {},
+  onCardClick = () => {},
+  onSeeAllClick = () => {},
 }) {
   const sectionRef = useRef(null);
   const trackRef = useRef(null);
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const [hasEntered, setHasEntered] = useState(() => {
-    if (typeof window !== "undefined" && window.matchMedia) {
-      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    }
-    return false;
-  });
+  useEffect(() => {
+    let active = true;
+    fetchPublicCatalogue()
+      .then(({ services: list }) => {
+        if (!active) return;
+        const arr = Array.isArray(list) ? list : [];
+        setServices(
+          arr.filter(
+            (s) =>
+              s.categorySlug === "repairing-maintenance" ||
+              String(s.category || "").toLowerCase().includes("repairing")
+          )
+        );
+      })
+      .catch(() => {
+        if (active) setError("Unable to load repairing & maintenance services.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const [hasEntered, setHasEntered] = useState(true);
 
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -97,8 +126,6 @@ export default function HomeRepairs({
     onAddService({ ...service, selectedVariant: chosenVariant });
   };
 
-  const hasDemoItems = services.some((s) => s.isDemo);
-
   return (
     <section
       ref={sectionRef}
@@ -153,21 +180,40 @@ export default function HomeRepairs({
         </div>
 
         {/* Horizontal Carousel Track (~5 cards on desktop) */}
+        {loading ? (
+          <div className="hr-carousel-track">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="hr-service-card" style={{ minHeight: 280, opacity: 0.6 }}>
+                <div className="hr-card-image-box" style={{ background: "#f4f4f5" }} />
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div style={{ padding: "20px 0", textAlign: "center", color: "#52525b" }}>{error}</div>
+        ) : services.length === 0 ? (
+          <div style={{ padding: "20px 0", textAlign: "center", color: "#52525b" }}>
+            No repairing &amp; maintenance services are currently available.
+          </div>
+        ) : (
         <div
           ref={trackRef}
           className="hr-carousel-track"
           onScroll={updateScrollState}
         >
           {services.map((service, index) => {
+            const sid = service._id || service.slug;
             const activeVariant =
-              selectedVariants[service.id] ||
+              selectedVariants[sid] ||
               (service.variants && service.variants[0]) ||
               null;
-            const isAdded = !!addedIds[service.id];
+            const isAdded = !!addedIds[sid];
+            const imgUrl =
+              resolveCatalogueImageUrl(service.image) ||
+              resolveServiceFallbackImage(service, "Repairing & Maintenance");
 
             return (
               <article
-                key={service.id}
+                key={sid}
                 className="hr-service-card"
                 style={{ "--stagger-delay": `${Math.min(index * 55, 360)}ms` }}
                 role="button"
@@ -184,36 +230,36 @@ export default function HomeRepairs({
               >
                 {/* Rounded Image Frame */}
                 <div className="hr-card-image-box">
-                  <img
-                    src={service.image}
-                    alt={service.name}
-                    className="hr-card-image"
-                    loading="lazy"
-                  />
+                  {imgUrl ? (
+                    <img
+                      src={imgUrl}
+                      alt={service.name}
+                      className="hr-card-image"
+                      loading="lazy"
+                      onError={(e) => {
+                        const fallback = resolveServiceFallbackImage(
+                          { ...service, image: null },
+                          "Repairing & Maintenance"
+                        );
+                        if (fallback && e.currentTarget.src !== fallback) {
+                          e.currentTarget.src = fallback;
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div className="hr-card-image" style={{ background: "#f4f4f5" }} />
+                  )}
                 </div>
 
                 {/* Card Details */}
                 <div className="hr-card-body">
                   <h3 className="hr-card-title">{service.name}</h3>
 
-                  {/* Rating & Estimated Duration */}
+                  {/* Estimated Duration */}
                   <div className="hr-meta-line">
-                    <span className="hr-rating">
-                      <Star
-                        size={12}
-                        fill="#111111"
-                        color="#111111"
-                        className="hr-star-icon"
-                      />
-                      <strong>{service.rating.toFixed(1)}</strong>
-                      <span className="hr-reviews">({service.reviewCount})</span>
-                    </span>
-                    <span className="hr-meta-dot" aria-hidden="true">
-                      •
-                    </span>
                     <span className="hr-duration">
                       <Clock size={12} />
-                      <span>{service.duration}</span>
+                      <span>{service.estimatedDuration || "Standard duration"}</span>
                     </span>
                   </div>
 
@@ -231,7 +277,7 @@ export default function HomeRepairs({
                           className={`hr-variant-chip ${activeVariant === variant ? "is-selected" : ""
                             }`}
                           onClick={(e) =>
-                            handleVariantSelect(e, service.id, variant)
+                            handleVariantSelect(e, sid, variant)
                           }
                         >
                           {variant}
@@ -243,9 +289,13 @@ export default function HomeRepairs({
                   {/* Starting Price & Yellow Add Button */}
                   <div className="hr-card-footer">
                     <div className="hr-price-wrap">
-                      <span className="hr-price-label">Starts at</span>
+                      <span className="hr-price-label">
+                        {service.pricingType === "fixed" && service.basePrice != null
+                          ? "Starts at"
+                          : "Pricing"}
+                      </span>
                       <span className="hr-price-value">
-                        {formatInr(service.startingPrice)}
+                        {formatServicePrice(service)}
                       </span>
                     </div>
 
@@ -277,6 +327,7 @@ export default function HomeRepairs({
             );
           })}
         </div>
+        )}
       </div>
     </section>
   );

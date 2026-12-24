@@ -5,6 +5,7 @@ import {
   createReview,
   getMyReviews,
   checkReviewEligibility,
+  getPublicReviews,
   getPublicProviderReviews,
   getPublicServiceReviews,
   getProviderMyReviews,
@@ -25,6 +26,7 @@ router.get("/eligibility/:bookingId", protect, authorizeRoles("customer"), check
 router.get("/provider/my", protect, authorizeRoles("provider"), getProviderMyReviews);
 
 // Public
+router.get("/public", getPublicReviews);
 router.get("/provider/:providerId", getPublicProviderReviews);
 router.get("/service/:serviceId", getPublicServiceReviews);
 

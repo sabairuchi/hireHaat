@@ -10,10 +10,13 @@ import {
   resetPassword,
 } from "../controllers/authControllers.js";
 
+import { loginLimiter } from "../middleware/authLimiter.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { authorizeRoles } from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
+
+router.post("/login", loginLimiter, loginUser);
 
 router.post("/register", registerUser); 
 

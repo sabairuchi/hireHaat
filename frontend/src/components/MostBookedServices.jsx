@@ -1,22 +1,65 @@
 import { useRef, useState, useEffect, useCallback } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
-import { mostBookedServicesDemo } from "../data/mostBookedData";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  fetchPublicCatalogue,
+  resolveCatalogueImageUrl,
+  resolveServiceFallbackImage,
+} from "../services/catalogueService";
 import "./MostBookedServices.css";
 
-function formatPrice(amount, currency = "INR") {
-  if (amount === null || amount === undefined) return null;
-  if (currency === "INR") return `₹${amount.toLocaleString("en-IN")}`;
-  return `${currency} ${amount}`;
+function formatServicePrice(service) {
+  if (service?.pricingType === "quotation") return "Quotation-based";
+  if (service?.pricingType === "fixed" && service?.basePrice != null && Number(service.basePrice) >= 0) {
+    return `₹${Number(service.basePrice).toLocaleString("en-IN")}`;
+  }
+  return "Price unavailable";
 }
 
 export default function MostBookedServices({
-  services = mostBookedServicesDemo,
-  onServiceClick = () => { },
-  onViewAllClick = () => { },
+  onServiceClick = () => {},
+  onViewAllClick = () => {},
 }) {
   const trackRef = useRef(null);
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const loadServices = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const { services: list } = await fetchPublicCatalogue();
+      const activeList = Array.isArray(list) ? list : [];
+      const popular = activeList.filter((s) => s.isPopular);
+      setServices(popular.length > 0 ? popular : activeList.slice(0, 8));
+    } catch {
+      setError("Unable to load popular services.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicCatalogue()
+      .then(({ services: list }) => {
+        if (!active) return;
+        const activeList = Array.isArray(list) ? list : [];
+        const popular = activeList.filter((s) => s.isPopular);
+        setServices(popular.length > 0 ? popular : activeList.slice(0, 8));
+      })
+      .catch(() => {
+        if (active) setError("Unable to load popular services.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const updateScrollButtons = useCallback(() => {
     const track = trackRef.current;
@@ -108,91 +151,110 @@ export default function MostBookedServices({
         </div>
 
         {/* Compact Service Cards Carousel Track */}
-        <div
-          ref={trackRef}
-          className="mbs-cards-track"
-          onScroll={updateScrollButtons}
-        >
-          {services.map((service) => {
-            const formattedPrice = formatPrice(
-              service.startingPrice,
-              service.currency
-            );
-
-            return (
-              <article
-                key={service.id}
-                className="mbs-service-card"
-                role="button"
-                tabIndex={0}
-                onClick={() => onServiceClick(service)}
-                onKeyDown={(e) => handleCardKeyDown(e, service)}
-                aria-label={`${service.name} in ${service.category}`}
-              >
-                {/* Clean Image Frame (No dark overlays or banners) */}
-                <div className="mbs-card-image-wrap">
-                  <img
-                    src={service.image}
-                    alt={service.name}
-                    className="mbs-card-image"
-                    loading="lazy"
-                  />
-                </div>
-
-                {/* Compact Catalogue Body */}
+        {loading ? (
+          <div className="mbs-cards-track">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="mbs-service-card" style={{ minHeight: 280, opacity: 0.6 }}>
+                <div className="mbs-card-image-wrap" style={{ background: "#f4f4f5" }} />
                 <div className="mbs-card-body">
-                  <span className="mbs-card-category">{service.category}</span>
-                  <h3 className="mbs-card-title">{service.name}</h3>
+                  <div style={{ height: 12, width: "50%", background: "#e4e4e7", borderRadius: 6 }} />
+                  <div style={{ height: 18, width: "80%", background: "#e4e4e7", borderRadius: 6, marginTop: 8 }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div style={{ padding: "24px 0", textAlign: "center", color: "#52525b" }}>
+            <p style={{ margin: "0 0 10px" }}>{error}</p>
+            <button type="button" className="mbs-view-all-btn" onClick={loadServices}>
+              Retry
+            </button>
+          </div>
+        ) : services.length === 0 ? (
+          <div style={{ padding: "24px 0", textAlign: "center", color: "#52525b" }}>
+            No popular services are currently available.
+          </div>
+        ) : (
+          <div
+            ref={trackRef}
+            className="mbs-cards-track"
+            onScroll={updateScrollButtons}
+          >
+            {services.map((service) => {
+              const priceLabel = formatServicePrice(service);
+              const categoryLabel =
+                typeof service.category === "object"
+                  ? service.category?.name
+                  : service.category || "Service";
+              const imgUrl =
+                resolveCatalogueImageUrl(service.image) ||
+                resolveServiceFallbackImage(service, categoryLabel);
 
-                  {/* Rating & Review Count */}
-                  <div className="mbs-card-rating-row">
-                    {service.rating != null ? (
-                      <>
-                        <span className="mbs-rating-badge">
-                          <Star
-                            size={12}
-                            className="mbs-star-icon"
-                            fill="#111111"
-                            color="#111111"
-                          />
-                          <span>{service.rating.toFixed(1)}</span>
-                        </span>
-                        {service.reviewCount != null && (
-                          <span className="mbs-review-count">
-                            ({service.reviewCount} reviews)
-                          </span>
-                        )}
-                      </>
+              return (
+                <article
+                  key={service._id || service.slug}
+                  className="mbs-service-card"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onServiceClick(service)}
+                  onKeyDown={(e) => handleCardKeyDown(e, service)}
+                  aria-label={`${service.name} in ${categoryLabel}`}
+                >
+                  <div className="mbs-card-image-wrap">
+                    {imgUrl ? (
+                      <img
+                        src={imgUrl}
+                        alt={service.name}
+                        className="mbs-card-image"
+                        loading="lazy"
+                        onError={(e) => {
+                          const fallback = resolveServiceFallbackImage(
+                            { ...service, image: null },
+                            categoryLabel
+                          );
+                          if (fallback && e.currentTarget.src !== fallback) {
+                            e.currentTarget.src = fallback;
+                          }
+                        }}
+                      />
                     ) : (
-                      <span className="mbs-review-count">New service</span>
+                      <div className="mbs-card-image" style={{ background: "#f4f4f5" }} />
                     )}
                   </div>
 
-                  {/* Price & Action Footer */}
-                  <div className="mbs-card-footer">
-                    <div className="mbs-price-block">
-                      {formattedPrice ? (
-                        <>
-                          <span className="mbs-price-label">Starts at</span>
-                          <span className="mbs-price-value">{formattedPrice}</span>
-                        </>
-                      ) : (
-                        <span className="mbs-price-label">View pricing</span>
-                      )}
+                  <div className="mbs-card-body">
+                    <span className="mbs-card-category">{categoryLabel}</span>
+                    <h3 className="mbs-card-title">{service.name}</h3>
+
+                    <div className="mbs-card-rating-row">
+                      <span className="mbs-review-count">
+                        {service.estimatedDuration || "Standard service"}
+                      </span>
                     </div>
 
-                    <span className="mbs-card-action">
-                      <span className="mbs-action-text">View Details</span>
-                      <span className="mbs-action-arrow" aria-hidden="true">
-                        <ArrowRight size={14} />
+                    <div className="mbs-card-footer">
+                      <div className="mbs-price-block">
+                        <span className="mbs-price-label">
+                          {service.pricingType === "fixed" && service.basePrice != null
+                            ? "Starts at"
+                            : "Pricing"}
+                        </span>
+                        <span className="mbs-price-value">{priceLabel}</span>
+                      </div>
+
+                      <span className="mbs-card-action">
+                        <span className="mbs-action-text">View Details</span>
+                        <span className="mbs-action-arrow" aria-hidden="true">
+                          <ArrowRight size={14} />
+                        </span>
                       </span>
-                    </span>
+                    </div>
                   </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

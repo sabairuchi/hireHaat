@@ -39,7 +39,7 @@ export default function ProviderProfileSection({ user, profile, onProfileUpdated
           services: Array.isArray(data?.services) ? data.services : [],
         });
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -336,7 +336,7 @@ export default function ProviderProfileSection({ user, profile, onProfileUpdated
               <input
                 id="prov-areas"
                 type="text"
-                placeholder="e.g., Najafgarh, Dwarka, Janakpuri"
+                placeholder="e.g., Najafgarh, Dwarka, Janakpuri, Saket"
                 value={form.serviceAreasText}
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, serviceAreasText: e.target.value }))

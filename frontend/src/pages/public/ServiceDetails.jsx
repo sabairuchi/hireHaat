@@ -60,28 +60,65 @@ function useReveal() {
   return [ref, visible];
 }
 
+const PENDING_BOOKING_KEY = "hh_pending_booking";
+
+function readPendingBookingDraft(slug) {
+  try {
+    const raw = sessionStorage.getItem(PENDING_BOOKING_KEY);
+    if (!raw) return null;
+    const draft = JSON.parse(raw);
+    if (!draft || draft.slug !== slug) return null;
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
 function ServiceDetailsContent({ service, relatedServices, offerings = [] }) {
   const details = buildServiceDetails(service, relatedServices);
   const navigate = useNavigate();
   const { isAuthenticated, isCustomer } = useAuth();
 
-    const [bookingOffering, setBookingOffering] = useState(
-    () => offerings[0] || null
+  const [initialDraft] = useState(() =>
+    isAuthenticated && isCustomer ? readPendingBookingDraft(service.slug) : null
   );
+
+  const [bookingOffering, setBookingOffering] = useState(() => {
+    if (initialDraft?.offeringId) {
+      const matched = offerings.find(
+        (o) => String(o._id) === String(initialDraft.offeringId)
+      );
+      if (matched) return matched;
+    }
+    return offerings[0] || null;
+  });
   const [savedAddresses, setSavedAddresses] = useState([]);
-  const [selectedAddressId, setSelectedAddressId] = useState("");
-  const [inlineAddress, setInlineAddress] = useState({
+  const [selectedAddressId, setSelectedAddressId] = useState(
+    () => initialDraft?.selectedAddressId || ""
+  );
+  const [inlineAddress, setInlineAddress] = useState(() => ({
     houseNumber: "",
     street: "",
     city: "",
     state: "",
     pincode: "",
     landmark: "",
-  });
-  const [selectedVariants, setSelectedVariants] = useState([]);
-  const [scheduledDate, setScheduledDate] = useState("");
-  const [scheduledTime, setScheduledTime] = useState("10:00");
-  const [customerNotes, setCustomerNotes] = useState("");
+    ...(initialDraft?.inlineAddress && typeof initialDraft.inlineAddress === "object"
+      ? initialDraft.inlineAddress
+      : {}),
+  }));
+  const [selectedVariants, setSelectedVariants] = useState(() =>
+    Array.isArray(initialDraft?.selectedVariants) ? initialDraft.selectedVariants : []
+  );
+  const [scheduledDate, setScheduledDate] = useState(
+    () => initialDraft?.scheduledDate || ""
+  );
+  const [scheduledTime, setScheduledTime] = useState(
+    () => initialDraft?.scheduledTime || "10:00"
+  );
+  const [customerNotes, setCustomerNotes] = useState(() =>
+    typeof initialDraft?.customerNotes === "string" ? initialDraft.customerNotes : ""
+  );
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState("");
   const [bookingSuccess, setBookingSuccess] = useState(null);
@@ -178,10 +215,46 @@ function ServiceDetailsContent({ service, relatedServices, offerings = [] }) {
 
   const activeOffering = bookingOffering || offerings[0] || null;
 
+  const redirectToCustomerLogin = (offering = activeOffering) => {
+    try {
+      sessionStorage.setItem(
+        PENDING_BOOKING_KEY,
+        JSON.stringify({
+          slug: service.slug,
+          offeringId: offering?._id || "",
+          selectedVariants,
+          scheduledDate,
+          scheduledTime,
+          selectedAddressId,
+          inlineAddress,
+          customerNotes,
+        })
+      );
+    } catch {
+      // Ignore storage errors (private mode / quota)
+    }
+    navigate("/login", {
+      state: { from: `/services/${service.slug}` },
+    });
+  };
+
+  useEffect(() => {
+    if (!initialDraft) return;
+    try {
+      sessionStorage.removeItem(PENDING_BOOKING_KEY);
+    } catch {
+      // ignore
+    }
+  }, [initialDraft]);
+
   const handleBookingSubmit = async (e) => {
     e.preventDefault();
-    if (!isAuthenticated || !isCustomer) {
-      navigate("/login");
+    if (!isAuthenticated) {
+      redirectToCustomerLogin(activeOffering);
+      return;
+    }
+    if (!isCustomer) {
+      setBookingError("Only customer accounts can book services.");
       return;
     }
     if (!activeOffering || bookingBusy) return;
@@ -281,7 +354,7 @@ function ServiceDetailsContent({ service, relatedServices, offerings = [] }) {
                   className="sd-btn-yellow"
                   onClick={() => {
                     if (!isAuthenticated) {
-                      navigate("/customer/login");
+                      redirectToCustomerLogin(offerings[0]);
                       return;
                     }
                     if (!isCustomer) {
@@ -393,6 +466,14 @@ function ServiceDetailsContent({ service, relatedServices, offerings = [] }) {
                       className="sd-btn-yellow"
                       style={{ marginTop: "auto", width: "100%", justifyContent: "center" }}
                       onClick={() => {
+                        if (!isAuthenticated) {
+                          redirectToCustomerLogin(off);
+                          return;
+                        }
+                        if (!isCustomer) {
+                          setBookingError("Only customer accounts can book services.");
+                          return;
+                        }
                         setBookingOffering(off);
                         setBookingError("");
                         setBookingSuccess(null);

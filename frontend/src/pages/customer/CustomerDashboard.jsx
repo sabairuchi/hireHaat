@@ -10,7 +10,11 @@ import {
   User,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { getCurrentUser } from "../../services/authService";
+import {
+  getCurrentUser,
+  resendVerificationEmail,
+  verifyEmailCode,
+} from "../../services/authService";
 import { extractApiErrorMessage } from "../../services/apiClient";
 import { fetchCustomerAddresses, fetchCustomerProfile } from "../../services/customerService";
 import DashboardSidebar from "../../components/customer/DashboardSidebar";
@@ -32,6 +36,56 @@ export default function CustomerDashboard() {
   const [addresses, setAddresses] = useState([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [dataError, setDataError] = useState("");
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [verifyCode, setVerifyCode] = useState("");
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState({ type: "", text: "" });
+
+  const handleSendDashboardCode = async () => {
+    if (!user?.email || verifyBusy) return;
+    setVerifyBusy(true);
+    setVerifyFeedback({ type: "", text: "" });
+    setVerifyOpen(true);
+    try {
+      const res = await resendVerificationEmail(user.email);
+      setVerifyFeedback({
+        type: "success",
+        text: res?.message || `A 6-digit verification code has been sent to ${user.email}.`,
+      });
+    } catch (error) {
+      setVerifyFeedback({
+        type: "error",
+        text: extractApiErrorMessage(error, "Unable to send verification code."),
+      });
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  const handleVerifyDashboardCode = async (e) => {
+    e.preventDefault();
+    if (!user?.email || verifyBusy) return;
+    if (!/^\d{6}$/.test(verifyCode.trim())) {
+      setVerifyFeedback({ type: "error", text: "Please enter the 6-digit verification code." });
+      return;
+    }
+    setVerifyBusy(true);
+    setVerifyFeedback({ type: "", text: "" });
+    try {
+      const res = await verifyEmailCode({ email: user.email, code: verifyCode.trim() });
+      syncUser({ ...user, isEmailVerified: true });
+      setVerifyOpen(false);
+      setVerifyCode("");
+      setVerifyFeedback({ type: "success", text: res?.message || "Email verified successfully!" });
+    } catch (error) {
+      setVerifyFeedback({
+        type: "error",
+        text: extractApiErrorMessage(error, "Invalid or expired verification code."),
+      });
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -134,6 +188,108 @@ export default function CustomerDashboard() {
               <ArrowRight size={17} />
             </Link>
           </section>
+
+          {/* Email Verification Banner for unverified customers */}
+          {user && !user.isEmailVerified && (
+            <section
+              style={{
+                background: "#fefce8",
+                border: "1px solid #facc15",
+                borderRadius: 14,
+                padding: "14px 18px",
+                marginBottom: 18,
+                display: "flex",
+                flexDirection: "column",
+                gap: 12,
+              }}
+              aria-label="Email Verification"
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#111111", fontSize: 13.5 }}>
+                  <AlertCircle size={18} color="#ca8a04" />
+                  <span>
+                    Your email (<strong>{user.email}</strong>) is not verified yet. Verify with a 6-digit code.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSendDashboardCode}
+                  disabled={verifyBusy}
+                  style={{
+                    background: "#facc15",
+                    color: "#111111",
+                    border: "none",
+                    borderRadius: 10,
+                    padding: "8px 14px",
+                    fontWeight: 700,
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  {verifyBusy && !verifyOpen
+                    ? "Sending..."
+                    : verifyOpen
+                    ? "Resend Code"
+                    : "Verify Email"}
+                </button>
+              </div>
+
+              {verifyOpen && (
+                <form
+                  onSubmit={handleVerifyDashboardCode}
+                  style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}
+                >
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="6-digit code"
+                    value={verifyCode}
+                    onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    style={{
+                      width: 150,
+                      padding: "8px 12px",
+                      borderRadius: 8,
+                      border: "1.5px solid #d4d4d8",
+                      fontSize: 15,
+                      fontWeight: 800,
+                      letterSpacing: 4,
+                      textAlign: "center",
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={verifyBusy}
+                    style={{
+                      background: "#111111",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: 8,
+                      padding: "9px 16px",
+                      fontWeight: 700,
+                      fontSize: 13,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {verifyBusy ? "Verifying..." : "Confirm Code"}
+                  </button>
+                </form>
+              )}
+
+              {verifyFeedback.text && (
+                <div
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    color: verifyFeedback.type === "error" ? "#991b1b" : "#166534",
+                  }}
+                  role="status"
+                >
+                  {verifyFeedback.text}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Account Overview */}
           <section className="custdash-overview-grid" aria-label="Account Overview">

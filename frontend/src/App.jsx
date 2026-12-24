@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import acTechnicianHero from "./assets/ac-technician-hero.jpg";
 import serviceConsultationHero from "./assets/service-consultation-hero.jpg";
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import FloatingNav from "./components/FloatingNav";
 import SpotlightCarousel from "./components/SpotlightCarousel";
@@ -35,6 +35,7 @@ import ProviderRegister from "./pages/provider/ProviderRegister";
 import ProviderDashboard from "./pages/provider/ProviderDashboard";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
+import VerifyEmail from "./pages/auth/VerifyEmail";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AboutUs from "./pages/public/AboutUs";
@@ -527,12 +528,23 @@ function ProtectedRoute({ allowedRole, loginPath, children }) {
   return children;
 }
 
+function getSafeInternalPath(rawPath, fallback = "/customer/dashboard") {
+  if (typeof rawPath === "string" && rawPath.startsWith("/") && !rawPath.startsWith("//")) {
+    return rawPath;
+  }
+  return fallback;
+}
+
 function PublicAuthRoute({ children }) {
+  const location = useLocation();
   const { isAuthenticated, isBootstrapping, isAdmin, isProvider, isCustomer } = useAuth();
   if (isBootstrapping) return <AuthBootstrapScreen />;
   if (isAuthenticated && isAdmin) return <Navigate to="/admin/dashboard" replace />;
   if (isAuthenticated && isProvider) return <Navigate to="/provider/dashboard" replace />;
-  if (isAuthenticated && isCustomer) return <Navigate to="/customer/dashboard" replace />;
+  if (isAuthenticated && isCustomer) {
+    const target = getSafeInternalPath(location.state?.from, "/customer/dashboard");
+    return <Navigate to={target} replace />;
+  }
   return children;
 }
 
@@ -542,6 +554,14 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
       <Route
         path="/login"
+        element={
+          <PublicAuthRoute>
+            <CustomerLogin />
+          </PublicAuthRoute>
+        }
+      />
+      <Route
+        path="/customer/login"
         element={
           <PublicAuthRoute>
             <CustomerLogin />
@@ -716,6 +736,8 @@ export default function App() {
       <Route path="/professionals/:slug" element={<ProfessionalDetails />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password/:token" element={<ResetPassword />} />
+      <Route path="/verify-email/:token" element={<VerifyEmail />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

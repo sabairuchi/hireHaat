@@ -29,7 +29,11 @@ export default function CustomerLogin() {
   const [isSendingReset, setIsSendingReset] = useState(false);
 
   const registrationBanner = location.state?.registeredMessage || "";
-  const redirectTarget = location.state?.from || "/customer/dashboard";
+  const rawFrom = location.state?.from;
+  const redirectTarget =
+    typeof rawFrom === "string" && rawFrom.startsWith("/") && !rawFrom.startsWith("//")
+      ? rawFrom
+      : "/customer/dashboard";
 
   const validateForm = () => {
     const errors = {};
@@ -275,7 +279,7 @@ export default function CustomerLogin() {
 
       <p className="auth-switch-prompt">
         Don&apos;t have an account?{" "}
-        <Link to="/register" className="auth-switch-link">
+        <Link to="/register" state={location.state} className="auth-switch-link">
           Register
         </Link>
       </p>

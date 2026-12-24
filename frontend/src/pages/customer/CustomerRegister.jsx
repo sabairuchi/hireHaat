@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   ArrowRight,
@@ -12,7 +12,11 @@ import {
 import AuthLayout from "../../components/auth/AuthLayout";
 import PasswordInput from "../../components/auth/PasswordInput";
 import { extractApiErrorMessage } from "../../services/apiClient";
-import { registerCustomer } from "../../services/authService";
+import {
+  registerCustomer,
+  resendVerificationEmail,
+  verifyEmailCode,
+} from "../../services/authService";
 import "./CustomerAuth.css";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -20,6 +24,7 @@ const PHONE_REGEX = /^\+?[0-9]{7,15}$/;
 
 export default function CustomerRegister() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [form, setForm] = useState({
     fullName: "",
@@ -33,6 +38,52 @@ export default function CustomerRegister() {
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdUser, setCreatedUser] = useState(null);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpFeedback, setOtpFeedback] = useState({ type: "", text: "" });
+
+  const handleVerifyCode = async (e) => {
+    e.preventDefault();
+    if (!createdUser?.email || otpBusy) return;
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setOtpFeedback({ type: "error", text: "Please enter the 6-digit verification code." });
+      return;
+    }
+    setOtpBusy(true);
+    setOtpFeedback({ type: "", text: "" });
+    try {
+      const res = await verifyEmailCode({ email: createdUser.email, code: otpCode.trim() });
+      setCreatedUser((prev) => ({ ...prev, isEmailVerified: true }));
+      setOtpFeedback({ type: "success", text: res?.message || "Email verified successfully!" });
+    } catch (err) {
+      setOtpFeedback({
+        type: "error",
+        text: extractApiErrorMessage(err, "Invalid or expired verification code."),
+      });
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!createdUser?.email || otpBusy) return;
+    setOtpBusy(true);
+    setOtpFeedback({ type: "", text: "" });
+    try {
+      const res = await resendVerificationEmail(createdUser.email);
+      setOtpFeedback({
+        type: "success",
+        text: res?.message || "A new 6-digit verification code has been sent to your email.",
+      });
+    } catch (err) {
+      setOtpFeedback({
+        type: "error",
+        text: extractApiErrorMessage(err, "Unable to resend verification code."),
+      });
+    } finally {
+      setOtpBusy(false);
+    }
+  };
 
   const handleFieldChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -125,28 +176,82 @@ export default function CustomerRegister() {
           <div className="auth-success-badge">
             <CheckCircle2 size={24} />
           </div>
-          <h2>Account created</h2>
+          <h2>{createdUser.isEmailVerified ? "Email verified!" : "Verify your email"}</h2>
           <p>
-            Welcome to HireHaat, <strong>{createdUser.fullName}</strong>. Your
-            customer account is active
+            Welcome to HireHaat, <strong>{createdUser.fullName}</strong>.
             {createdUser.isEmailVerified
-              ? " and email verified."
-              : " (email verification status: pending)."}
-            {" "}Sign in to access your customer dashboard.
+              ? " Your email address has been verified. You can now sign in."
+              : ` We sent a 6-digit verification code to ${createdUser.email}. Enter it below to verify your account (expires in 15 minutes).`}
           </p>
+
+          {!createdUser.isEmailVerified && (
+            <form onSubmit={handleVerifyCode} style={{ width: "100%", display: "grid", gap: 10, marginTop: 12 }}>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Enter 6-digit code"
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                style={{
+                  width: "100%",
+                  textAlign: "center",
+                  letterSpacing: 6,
+                  fontSize: 20,
+                  fontWeight: 800,
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  border: "1.5px solid #d4d4d8",
+                  boxSizing: "border-box",
+                }}
+              />
+              {otpFeedback.text && (
+                <div
+                  className={`auth-alert ${otpFeedback.type === "error" ? "error" : "success"}`}
+                  role="status"
+                >
+                  <span>{otpFeedback.text}</span>
+                </div>
+              )}
+              <button type="submit" className="auth-submit-btn" disabled={otpBusy}>
+                <span>{otpBusy ? "Verifying..." : "Verify Email Code"}</span>
+                <ArrowRight size={17} />
+              </button>
+              <button
+                type="button"
+                onClick={handleResendCode}
+                disabled={otpBusy}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "#52525b",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  textDecoration: "underline",
+                }}
+              >
+                Resend 6-digit code
+              </button>
+            </form>
+          )}
+
           <button
             type="button"
             className="auth-submit-btn"
+            style={!createdUser.isEmailVerified ? { marginTop: 10, background: "#111111", color: "#ffffff" } : undefined}
             onClick={() =>
               navigate("/login", {
                 state: {
-                  registeredMessage:
-                    "Customer account created successfully. Please log in.",
+                  ...(location.state || {}),
+                  registeredMessage: createdUser.isEmailVerified
+                    ? "Email verified! Please sign in to continue."
+                    : "Customer account created successfully. Please log in.",
                 },
               })
             }
           >
-            <span>Proceed to Login</span>
+            <span>{createdUser.isEmailVerified ? "Proceed to Login" : "Skip & Proceed to Login"}</span>
             <ArrowRight size={17} />
           </button>
         </div>
@@ -298,7 +403,7 @@ export default function CustomerRegister() {
 
           <p className="auth-switch-prompt">
             Already have an account?{" "}
-            <Link to="/login" className="auth-switch-link">
+            <Link to="/login" state={location.state} className="auth-switch-link">
               Login
             </Link>
           </p>

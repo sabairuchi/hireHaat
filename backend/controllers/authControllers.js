@@ -4,9 +4,20 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import mongoose from "mongoose";
-import { isPasswordResetEmailConfigured, sendPasswordResetEmail } from "../utils/email.js";
+import {
+  isPasswordResetEmailConfigured,
+  sendEmailVerificationEmail,
+  sendPasswordResetEmail,
+} from "../utils/email.js";
 
 const RESET_TOKEN_EXPIRY_MS = 15 * 60 * 1000;
+
+const generateEmailVerificationCode = () => {
+  const code = crypto.randomInt(100000, 1000000).toString();
+  const codeHash = crypto.createHash("sha256").update(code).digest("hex");
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_EXPIRY_MS);
+  return { code, codeHash, expiresAt };
+};
 const GENERIC_FORGOT_PASSWORD_RESPONSE = {
   success: true,
   message: "If an account exists for this email, a password reset link has been sent.",
@@ -106,20 +117,16 @@ export const registerUser = async (req, res) => {
     // 5. Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // 6. Generate email verification token for customers only
-    let verificationToken = null;
+    // 6. Generate 6-digit email verification code for customers only
+    let verificationCode = null;
     let verificationTokenHash = null;
     let emailVerificationExpires = null;
 
     if (role === "customer") {
-      verificationToken = crypto.randomBytes(32).toString("hex");
-
-      verificationTokenHash = crypto
-        .createHash("sha256")
-        .update(verificationToken)
-        .digest("hex");
-
-      emailVerificationExpires = new Date(Date.now() + 15 * 60 * 1000);
+      const generated = generateEmailVerificationCode();
+      verificationCode = generated.code;
+      verificationTokenHash = generated.codeHash;
+      emailVerificationExpires = generated.expiresAt;
     }
 
     // 7. Create user
@@ -147,13 +154,25 @@ export const registerUser = async (req, res) => {
       })
       : await User.create(userData);
 
-    // 8. Send successful response
+    // 8. Send 6-digit verification code for newly registered customers
+    let verificationEmailSent = false;
+    if (role === "customer" && verificationCode) {
+      verificationEmailSent = await sendEmailVerificationEmail({
+        to: user.email,
+        fullName: user.fullName,
+        code: verificationCode,
+      });
+    }
+
+    // 9. Send successful response
     return res.status(201).json({
       success: true,
       message:
         role === "provider"
           ? "Provider account created. Submit required documents for verification."
-          : "Customer account created successfully.",
+          : verificationEmailSent
+            ? "Customer account created. Enter the 6-digit verification code sent to your email."
+            : "Customer account created successfully.",
       data: {
         user: {
           id: user._id,
@@ -164,6 +183,7 @@ export const registerUser = async (req, res) => {
           accountStatus: user.accountStatus,
           isEmailVerified: user.isEmailVerified,
         },
+        ...(role === "customer" && { verificationEmailSent }),
       },
     });
   } catch (error) {
@@ -286,6 +306,166 @@ export const loginUser = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Server error during login.",
+    });
+  }
+};
+
+export const verifyEmail = async (req, res) => {
+  try {
+    const token = String(req.params?.token || req.body?.token || "").trim();
+    if (!/^[a-f0-9]{64}$/i.test(token)) {
+      return res.status(400).json({
+        success: false,
+        message: "Verification link is invalid or has expired.",
+      });
+    }
+
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    const user = await User.findOne({
+      emailVerificationToken: tokenHash,
+      emailVerificationExpires: { $gt: new Date() },
+    }).select("+emailVerificationToken +emailVerificationExpires");
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "Verification link is invalid or has expired.",
+      });
+    }
+
+    user.isEmailVerified = true;
+    user.emailVerificationToken = undefined;
+    user.emailVerificationExpires = undefined;
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Email address verified successfully. You can now sign in.",
+      data: {
+        id: user._id,
+        email: user.email,
+        isEmailVerified: true,
+      },
+    });
+  } catch (error) {
+    console.error("[VerifyEmail] Unexpected error:", error?.message || error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to verify email address right now.",
+    });
+  }
+};
+
+export const verifyEmailCode = async (req, res) => {
+  try {
+    const normalizedEmail = String(req.body?.email || "").trim().toLowerCase();
+    const code = String(req.body?.code || "").trim();
+
+    if (!normalizedEmail || !/^\d{6}$/.test(code)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid email address and 6-digit verification code.",
+      });
+    }
+
+    const codeHash = crypto.createHash("sha256").update(code).digest("hex");
+    const user = await User.findOne({
+      email: normalizedEmail,
+      role: "customer",
+    }).select("+emailVerificationToken +emailVerificationExpires");
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired verification code.",
+      });
+    }
+
+    if (user.isEmailVerified) {
+      return res.status(200).json({
+        success: true,
+        message: "Email address is already verified.",
+        data: { id: user._id, email: user.email, isEmailVerified: true },
+      });
+    }
+
+    const isExpired =
+      !user.emailVerificationExpires || user.emailVerificationExpires <= new Date();
+    const storedHash = user.emailVerificationToken || "";
+    const hashesMatch =
+      storedHash.length === codeHash.length &&
+      crypto.timingSafeEqual(Buffer.from(storedHash, "utf8"), Buffer.from(codeHash, "utf8"));
+
+    if (isExpired || !hashesMatch) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired verification code.",
+      });
+    }
+
+    user.isEmailVerified = true;
+    user.emailVerificationToken = undefined;
+    user.emailVerificationExpires = undefined;
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Email address verified successfully!",
+      data: {
+        id: user._id,
+        email: user.email,
+        isEmailVerified: true,
+      },
+    });
+  } catch (error) {
+    console.error("[VerifyEmailCode] Unexpected error:", error?.message || error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to verify email code right now.",
+    });
+  }
+};
+
+export const resendVerificationEmail = async (req, res) => {
+  const genericResponse = {
+    success: true,
+    message:
+      "If an unverified customer account exists for this email, a 6-digit verification code has been sent.",
+  };
+  try {
+    const normalizedEmail = String(req.body?.email || "").trim().toLowerCase();
+    if (!normalizedEmail) {
+      return res.status(400).json({
+        success: false,
+        message: "Email address is required.",
+      });
+    }
+
+    const user = await User.findOne({ email: normalizedEmail, role: "customer" }).select(
+      "+emailVerificationToken +emailVerificationExpires"
+    );
+
+    if (!user || user.isEmailVerified) {
+      return res.status(200).json(genericResponse);
+    }
+
+    const { code, codeHash, expiresAt } = generateEmailVerificationCode();
+    user.emailVerificationToken = codeHash;
+    user.emailVerificationExpires = expiresAt;
+    await user.save();
+
+    await sendEmailVerificationEmail({
+      to: user.email,
+      fullName: user.fullName,
+      code,
+    });
+
+    return res.status(200).json(genericResponse);
+  } catch (error) {
+    console.error("[ResendVerification] Unexpected error:", error?.message || error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to send verification code right now.",
     });
   }
 };

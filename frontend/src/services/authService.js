@@ -167,3 +167,35 @@ export async function resetPassword({ token, password }) {
   );
   return response.data;
 }
+
+/**
+ * Verify customer email address via POST /api/auth/verify-email/:token
+ */
+export async function verifyEmailToken(token) {
+  const response = await apiClient.post(
+    `/auth/verify-email/${encodeURIComponent(token)}`,
+    {}
+  );
+  return response.data;
+}
+
+/**
+ * Verify customer email address via 6-digit code POST /api/auth/verify-email-code
+ */
+export async function verifyEmailCode({ email, code }) {
+  const response = await apiClient.post("/auth/verify-email-code", {
+    email: email.trim().toLowerCase(),
+    code: String(code || "").trim(),
+  });
+  return response.data;
+}
+
+/**
+ * Resend customer email verification code via POST /api/auth/resend-verification
+ */
+export async function resendVerificationEmail(email) {
+  const response = await apiClient.post("/auth/resend-verification", {
+    email: email.trim().toLowerCase(),
+  });
+  return response.data;
+}

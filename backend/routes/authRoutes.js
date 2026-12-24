@@ -8,6 +8,9 @@ import {
   logoutUser,
   forgotPassword,
   resetPassword,
+  verifyEmail,
+  verifyEmailCode,
+  resendVerificationEmail,
 } from "../controllers/authControllers.js";
 
 import { loginLimiter } from "../middleware/authLimiter.js";
@@ -26,6 +29,11 @@ router.post("/forgot-password", forgotPassword);
 
 router.post("/reset-password/:token", resetPassword);
 
+router.get("/verify-email/:token", verifyEmail);
+router.post("/verify-email/:token", verifyEmail);
+router.post("/verify-email-code", loginLimiter, verifyEmailCode);
+router.post("/resend-verification", loginLimiter, resendVerificationEmail);
+
 router.post("/refresh", refreshAccessToken);
 
 router.post("/logout", logoutUser);
@@ -40,6 +48,7 @@ router.get("/me", protect, (req, res) => {
       fullName: req.user.fullName,
       email: req.user.email,
       role: req.user.role,
+      isEmailVerified: Boolean(req.user.isEmailVerified),
     },
   });
 });

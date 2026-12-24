@@ -89,15 +89,36 @@ app.use((error, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
+let dbInitPromise = null;
+const ensureInitialized = () => {
+  if (!dbInitPromise) {
+    dbInitPromise = (async () => {
+      await connectDB();
+      await ensureCatalogueSeeded().catch((err) => {
+        console.error("Catalogue auto-seed warning:", err?.message || err);
+      });
+    })().catch((err) => {
+      dbInitPromise = null;
+      throw err;
+    });
+  }
+  return dbInitPromise;
+};
+
 const startServer = async () => {
-  await connectDB();
-  await ensureCatalogueSeeded().catch((err) => {
-    console.error("Catalogue auto-seed warning:", err?.message || err);
-  });
+  await ensureInitialized();
 
   app.listen(PORT, () => {
     console.log(`HireHaat server running on port ${PORT}`);
   });
 };
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+} else {
+  ensureInitialized().catch((err) => {
+    console.error("Initial serverless DB connect warning:", err?.message || err);
+  });
+}
+
+export default app;

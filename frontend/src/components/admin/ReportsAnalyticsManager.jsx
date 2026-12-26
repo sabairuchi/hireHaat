@@ -1,11 +1,40 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, BarChart3, Download, Info } from "lucide-react";
+import { AlertCircle, Download, RefreshCw } from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { extractApiErrorMessage } from "../../services/apiClient";
+import { formatPaiseToInr } from "../../services/bookingService";
 import { adminFetchReports } from "../../services/adminExpansionService";
 
-function BarSeriesCard({ title, subtitle, rows, emptyText, color = "#facc15" }) {
-  const maxVal = Math.max(1, ...rows.map((r) => r.value || 0));
+const STATUS_COLORS = {
+  pending: "#facc15",
+  in_progress: "#3b82f6",
+  completed: "#16a34a",
+  cancelled: "#ef4444",
+  rejected: "#71717a",
+};
 
+const REVENUE_COLORS = {
+  razorpay: "#111111",
+  cod: "#facc15",
+  pending_cod: "#f59e0b",
+  refunded: "#ef4444",
+};
+
+function ChartCard({ title, subtitle, isEmpty, emptyText, children }) {
   return (
     <div
       style={{
@@ -14,9 +43,13 @@ function BarSeriesCard({ title, subtitle, rows, emptyText, color = "#facc15" }) 
         borderRadius: 16,
         padding: 20,
         boxShadow: "0 4px 16px rgba(17, 17, 17, 0.03)",
+        display: "flex",
+        flexDirection: "column",
+        gap: 12,
+        minWidth: 0,
       }}
     >
-      <div style={{ marginBottom: 14 }}>
+      <div>
         <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#111111" }}>
           {title}
         </h3>
@@ -27,10 +60,10 @@ function BarSeriesCard({ title, subtitle, rows, emptyText, color = "#facc15" }) 
         )}
       </div>
 
-      {rows.length === 0 ? (
+      {isEmpty ? (
         <div
           style={{
-            padding: "28px 16px",
+            padding: "36px 16px",
             textAlign: "center",
             fontSize: 13.5,
             color: "#71717a",
@@ -42,45 +75,7 @@ function BarSeriesCard({ title, subtitle, rows, emptyText, color = "#facc15" }) 
           {emptyText}
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {rows.map((row) => {
-            const widthPct = Math.round(((row.value || 0) / maxVal) * 100);
-            return (
-              <div key={row.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: "#27272a",
-                  }}
-                >
-                  <span>{row.label}</span>
-                  <span>{row.value}</span>
-                </div>
-                <div
-                  style={{
-                    height: 9,
-                    borderRadius: 999,
-                    background: "#f4f4f5",
-                    overflow: "hidden",
-                  }}
-                >
-                  <div
-                    style={{
-                      width: `${Math.max(row.value > 0 ? 4 : 0, widthPct)}%`,
-                      height: "100%",
-                      borderRadius: 999,
-                      background: color,
-                      transition: "width 0.3s ease",
-                    }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <div style={{ width: "100%", height: 250 }}>{children}</div>
       )}
     </div>
   );
@@ -90,6 +85,7 @@ export default function ReportsAnalyticsManager() {
   const [range, setRange] = useState("30d");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [reloadTick, setReloadTick] = useState(0);
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
@@ -122,11 +118,12 @@ export default function ReportsAnalyticsManager() {
     return () => {
       active = false;
     };
-  }, [range, startDate, endDate]);
+  }, [range, startDate, endDate, reloadTick]);
 
   const handleExportCsv = () => {
     if (!report) return;
     const ov = report.overview || {};
+    const c = report.charts || {};
     const lines = [
       ["Section", "Metric / Label", "Value", "Extra"],
       ["Overview", "Total Customers", ov.totalCustomers ?? 0, ""],
@@ -136,28 +133,60 @@ export default function ReportsAnalyticsManager() {
       ["Overview", "Total Curated Providers", ov.totalCuratedProviders ?? 0, ""],
       ["Overview", "Total Services", ov.totalServices ?? 0, ""],
       ["Overview", "Total Categories", ov.totalCategories ?? 0, ""],
-      ["Overview", "Total Enquiries", ov.totalEnquiries ?? 0, ""],
-      ["Overview", "Total Bookings", "Unavailable", "Booking backend not implemented"],
-      ["Overview", "Total Revenue", "Unavailable", "Payment backend not implemented"],
-      ...(report.charts?.verificationDistribution || []).map((v) => [
+      ["Overview", "Support Enquiries", ov.totalEnquiries ?? 0, ""],
+      ["Bookings", "Total Bookings", ov.totalBookings ?? 0, ""],
+      ["Bookings", "Completed Bookings", ov.completedBookings ?? 0, ""],
+      ["Bookings", "Pending Bookings", ov.pendingBookings ?? 0, ""],
+      ["Bookings", "In Progress Bookings", ov.inProgressBookings ?? 0, ""],
+      ["Bookings", "Cancelled Bookings", ov.cancelledBookings ?? 0, ""],
+      ["Bookings", "Rejected Bookings", ov.rejectedBookings ?? 0, ""],
+      ["Bookings", "Total Booking Value (INR)", ((ov.totalBookingValuePaise || 0) / 100).toFixed(2), "Excludes cancelled/rejected"],
+      ["Revenue", "Net Collected Revenue (INR)", ((ov.netCollectedRevenuePaise || 0) / 100).toFixed(2), "Captured Razorpay + COD"],
+      ["Revenue", "Razorpay Collected (INR)", ((ov.razorpayCollectedPaise || 0) / 100).toFixed(2), ""],
+      ["Revenue", "COD Collected (INR)", ((ov.codCollectedPaise || 0) / 100).toFixed(2), ""],
+      ["Revenue", "Pending COD Collection (INR)", ((ov.pendingCodPaise || 0) / 100).toFixed(2), "Not counted as collected revenue"],
+      ["Revenue", "Total Refunded (INR)", ((ov.totalRefundedPaise || 0) / 100).toFixed(2), ""],
+      ["Reviews", "Total Reviews", ov.totalReviews ?? 0, ""],
+      ["Reviews", "Approved Reviews", ov.approvedReviews ?? 0, ""],
+      ["Reviews", "Pending Reviews", ov.pendingReviews ?? 0, ""],
+      ["Reviews", "Average Approved Rating", ov.averageApprovedRating ?? 0, ""],
+      ...(c.bookingStatusDistribution || []).map((b) => [
+        "Booking Status",
+        b.label,
+        b.count,
+        "",
+      ]),
+      ...(c.bookingTrend || []).map((b) => [
+        "Booking Trend",
+        b.date,
+        b.count,
+        "",
+      ]),
+      ...(c.revenueTrend || []).map((r) => [
+        "Revenue Trend",
+        r.date,
+        ((r.totalPaise || 0) / 100).toFixed(2),
+        `Razorpay: ${((r.razorpayPaise || 0) / 100).toFixed(2)} | COD: ${((r.codPaise || 0) / 100).toFixed(2)}`,
+      ]),
+      ...(c.verificationDistribution || []).map((v) => [
         "Verification Distribution",
         v.label,
         v.count,
         "",
       ]),
-      ...(report.charts?.categoryDistribution || []).map((c) => [
+      ...(c.categoryDistribution || []).map((cat) => [
         "Category Distribution",
-        c.category,
-        c.services,
-        `Curated Providers: ${c.curatedProviders}`,
+        cat.category,
+        cat.services,
+        `Curated Providers: ${cat.curatedProviders}`,
       ]),
-      ...(report.charts?.customerGrowth || []).map((g) => [
+      ...(c.customerGrowth || []).map((g) => [
         "Customer Growth",
         g.date,
         g.count,
         "",
       ]),
-      ...(report.charts?.providerGrowth || []).map((g) => [
+      ...(c.providerGrowth || []).map((g) => [
         "Provider Growth",
         g.date,
         g.count,
@@ -183,32 +212,104 @@ export default function ReportsAnalyticsManager() {
   const ov = report?.overview || {};
   const charts = report?.charts || {};
 
+  const bookingStatusData = (charts.bookingStatusDistribution || []).map((r) => ({
+    label: r.label,
+    status: r.status,
+    count: r.count || 0,
+  }));
+  const hasAnyBookings = bookingStatusData.some((r) => r.count > 0);
+
+  const revenueBreakdownData = (charts.revenueBreakdown || []).map((r) => ({
+    label: r.label,
+    method: r.method,
+    amountInr: Number(((r.amountPaise || 0) / 100).toFixed(2)),
+  }));
+  const hasAnyRevenueBreakdown = revenueBreakdownData.some((r) => r.amountInr > 0);
+
+  const bookingTrendData = (charts.bookingTrend || []).map((r) => ({
+    date: r.date,
+    bookings: r.count || 0,
+  }));
+
+  const revenueTrendData = (charts.revenueTrend || []).map((r) => ({
+    date: r.date,
+    razorpay: Number(((r.razorpayPaise || 0) / 100).toFixed(2)),
+    cod: Number(((r.codPaise || 0) / 100).toFixed(2)),
+  }));
+
+  // Merge daily customer and provider growth by date
+  const growthMap = new Map();
+  for (const r of charts.customerGrowth || []) {
+    growthMap.set(r.date, { date: r.date, customers: r.count || 0, providers: 0 });
+  }
+  for (const r of charts.providerGrowth || []) {
+    const entry = growthMap.get(r.date) || { date: r.date, customers: 0, providers: 0 };
+    entry.providers = r.count || 0;
+    growthMap.set(r.date, entry);
+  }
+  const combinedGrowthData = Array.from(growthMap.values()).sort((a, b) =>
+    a.date.localeCompare(b.date)
+  );
+
+  const verificationData = (charts.verificationDistribution || []).map((r) => ({
+    label: r.label,
+    count: r.count || 0,
+  }));
+
+  const categoryData = (charts.categoryDistribution || []).map((r) => ({
+    label: `${r.category}${r.isActive ? "" : " (Inactive)"}`,
+    services: r.services || 0,
+    curatedProviders: r.curatedProviders || 0,
+  }));
+
+  const enquiryData = (charts.enquiryDistribution || []).map((r) => ({
+    label: r.label,
+    count: r.count || 0,
+  }));
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <div className="adash-header">
         <div>
           <h1 className="adash-title">Reports &amp; Analytics</h1>
           <p className="adash-subtitle">
-            Real-time marketplace metrics aggregated directly from MongoDB records.
+            Live marketplace metrics, booking activity, revenue breakdown, and review stats from MongoDB.
           </p>
         </div>
 
-        <button
-          type="button"
-          className="adash-btn-yellow"
-          onClick={handleExportCsv}
-          disabled={!report}
-        >
-          <Download size={16} />
-          <span>Export CSV Report</span>
-        </button>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="adash-btn-secondary"
+            onClick={() => {
+              setLoading(true);
+              setReloadTick((t) => t + 1);
+            }}
+            disabled={loading}
+          >
+            <RefreshCw size={15} />
+            <span>Refresh</span>
+          </button>
+          <button
+            type="button"
+            className="adash-btn-yellow"
+            onClick={handleExportCsv}
+            disabled={!report}
+          >
+            <Download size={16} />
+            <span>Export CSV Report</span>
+          </button>
+        </div>
       </div>
 
       {/* Date Range Filters */}
       <div className="adash-toolbar">
         <select
           value={range}
-          onChange={(e) => setRange(e.target.value)}
+          onChange={(e) => {
+            setLoading(true);
+            setRange(e.target.value);
+          }}
           aria-label="Select date range"
         >
           <option value="7d">Last 7 Days</option>
@@ -223,14 +324,20 @@ export default function ReportsAnalyticsManager() {
             <input
               type="date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={(e) => {
+                setLoading(true);
+                setStartDate(e.target.value);
+              }}
               aria-label="Start date"
               style={{ flex: "0 0 auto", minWidth: 150 }}
             />
             <input
               type="date"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={(e) => {
+                setLoading(true);
+                setEndDate(e.target.value);
+              }}
               aria-label="End date"
               style={{ flex: "0 0 auto", minWidth: 150 }}
             />
@@ -251,16 +358,110 @@ export default function ReportsAnalyticsManager() {
         </div>
       )}
 
-      {/* Overview Metrics */}
+      {/* Collected Revenue & Payment Breakdown */}
       <div
         className="adash-summary-grid"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))" }}
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))" }}
+      >
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Net Collected Revenue</div>
+          <div className="adash-summary-value">
+            {loading ? "…" : formatPaiseToInr(ov.netCollectedRevenuePaise || 0)}
+          </div>
+          <div style={{ fontSize: 11, color: "#71717a", marginTop: 2 }}>
+            Captured Razorpay + COD
+          </div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Razorpay Collected</div>
+          <div className="adash-summary-value">
+            {loading ? "…" : formatPaiseToInr(ov.razorpayCollectedPaise || 0)}
+          </div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">COD Collected</div>
+          <div className="adash-summary-value">
+            {loading ? "…" : formatPaiseToInr(ov.codCollectedPaise || 0)}
+          </div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Pending COD</div>
+          <div className="adash-summary-value">
+            {loading ? "…" : formatPaiseToInr(ov.pendingCodPaise || 0)}
+          </div>
+          <div style={{ fontSize: 11, color: "#71717a", marginTop: 2 }}>
+            Not counted as revenue
+          </div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Refunded Amount</div>
+          <div className="adash-summary-value">
+            {loading ? "…" : formatPaiseToInr(ov.totalRefundedPaise || 0)}
+          </div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Total Booking Value</div>
+          <div className="adash-summary-value">
+            {loading ? "…" : formatPaiseToInr(ov.totalBookingValuePaise || 0)}
+          </div>
+          <div style={{ fontSize: 11, color: "#71717a", marginTop: 2 }}>
+            Fixed snapshots (excl. cancelled)
+          </div>
+        </div>
+      </div>
+
+      {/* Bookings & Reviews Metrics */}
+      <div
+        className="adash-summary-grid"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}
+      >
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Total Bookings</div>
+          <div className="adash-summary-value">{loading ? "…" : ov.totalBookings ?? 0}</div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Completed</div>
+          <div className="adash-summary-value">{loading ? "…" : ov.completedBookings ?? 0}</div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Pending</div>
+          <div className="adash-summary-value">{loading ? "…" : ov.pendingBookings ?? 0}</div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">In Progress</div>
+          <div className="adash-summary-value">{loading ? "…" : ov.inProgressBookings ?? 0}</div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Cancelled</div>
+          <div className="adash-summary-value">{loading ? "…" : ov.cancelledBookings ?? 0}</div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Rejected</div>
+          <div className="adash-summary-value">{loading ? "…" : ov.rejectedBookings ?? 0}</div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Total Reviews</div>
+          <div className="adash-summary-value">{loading ? "…" : ov.totalReviews ?? 0}</div>
+          <div style={{ fontSize: 11, color: "#71717a", marginTop: 2 }}>
+            {ov.approvedReviews ?? 0} approved • {ov.pendingReviews ?? 0} pending
+          </div>
+        </div>
+        <div className="adash-summary-card">
+          <div className="adash-summary-label">Avg Rating</div>
+          <div className="adash-summary-value">
+            {loading ? "…" : ov.averageApprovedRating ? `${ov.averageApprovedRating} ★` : "—"}
+          </div>
+        </div>
+      </div>
+
+      {/* Platform Overview Metrics */}
+      <div
+        className="adash-summary-grid"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}
       >
         <div className="adash-summary-card">
           <div className="adash-summary-label">Total Customers</div>
-          <div className="adash-summary-value">
-            {loading ? "…" : ov.totalCustomers ?? 0}
-          </div>
+          <div className="adash-summary-value">{loading ? "…" : ov.totalCustomers ?? 0}</div>
         </div>
         <div className="adash-summary-card">
           <div className="adash-summary-label">Registered Providers</div>
@@ -270,9 +471,7 @@ export default function ReportsAnalyticsManager() {
         </div>
         <div className="adash-summary-card">
           <div className="adash-summary-label">Approved Providers</div>
-          <div className="adash-summary-value">
-            {loading ? "…" : ov.approvedProviders ?? 0}
-          </div>
+          <div className="adash-summary-value">{loading ? "…" : ov.approvedProviders ?? 0}</div>
         </div>
         <div className="adash-summary-card">
           <div className="adash-summary-label">Pending Verifications</div>
@@ -281,152 +480,184 @@ export default function ReportsAnalyticsManager() {
           </div>
         </div>
         <div className="adash-summary-card">
-          <div className="adash-summary-label">Curated Providers</div>
+          <div className="adash-summary-label">Services / Categories</div>
           <div className="adash-summary-value">
-            {loading ? "…" : ov.totalCuratedProviders ?? 0}
-          </div>
-        </div>
-        <div className="adash-summary-card">
-          <div className="adash-summary-label">Total Services</div>
-          <div className="adash-summary-value">
-            {loading ? "…" : ov.totalServices ?? 0}
-          </div>
-        </div>
-        <div className="adash-summary-card">
-          <div className="adash-summary-label">Total Categories</div>
-          <div className="adash-summary-value">
-            {loading ? "…" : ov.totalCategories ?? 0}
+            {loading ? "…" : `${ov.totalServices ?? 0} / ${ov.totalCategories ?? 0}`}
           </div>
         </div>
         <div className="adash-summary-card">
           <div className="adash-summary-label">Support Enquiries</div>
-          <div className="adash-summary-value">
-            {loading ? "…" : ov.totalEnquiries ?? 0}
-          </div>
-        </div>
-        <div className="adash-summary-card">
-          <div className="adash-summary-label">Total Bookings</div>
-          <div className="adash-summary-value" style={{ color: "#71717a" }}>
-            —
-          </div>
-          <div style={{ fontSize: 11, color: "#a1a1aa", marginTop: 2 }}>
-            Booking backend unavailable
-          </div>
-        </div>
-        <div className="adash-summary-card">
-          <div className="adash-summary-label">Total Revenue</div>
-          <div className="adash-summary-value" style={{ color: "#71717a" }}>
-            —
-          </div>
-          <div style={{ fontSize: 11, color: "#a1a1aa", marginTop: 2 }}>
-            Payment backend unavailable
-          </div>
+          <div className="adash-summary-value">{loading ? "…" : ov.totalEnquiries ?? 0}</div>
         </div>
       </div>
 
-      {/* Charts Grid */}
+      {/* Interactive Charts Grid */}
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
           gap: 18,
         }}
       >
-        <BarSeriesCard
-          title="Customer Registration Growth"
-          subtitle="Daily customer signups in selected window"
-          rows={(charts.customerGrowth || []).map((r) => ({
-            label: r.date,
-            value: r.count,
-          }))}
-          emptyText="No customer registrations recorded in this date range."
-          color="#facc15"
-        />
+        <ChartCard
+          title="Booking Status Distribution"
+          subtitle="Current count of bookings by lifecycle status"
+          isEmpty={!hasAnyBookings}
+          emptyText="No bookings recorded yet."
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={bookingStatusData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
+              <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="count" name="Bookings" radius={[6, 6, 0, 0]}>
+                {bookingStatusData.map((entry) => (
+                  <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || "#111111"} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
 
-        <BarSeriesCard
-          title="Provider Registration Growth"
-          subtitle="Daily provider signups in selected window"
-          rows={(charts.providerGrowth || []).map((r) => ({
-            label: r.date,
-            value: r.count,
-          }))}
-          emptyText="No provider registrations recorded in this date range."
-          color="#111111"
-        />
+        <ChartCard
+          title="Revenue Breakdown (INR)"
+          subtitle="Collected vs pending COD vs refunded payments"
+          isEmpty={!hasAnyRevenueBreakdown}
+          emptyText="No payment transactions recorded yet."
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={revenueBreakdownData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
+              <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 12 }} />
+              <Tooltip formatter={(value) => [`₹${Number(value).toLocaleString("en-IN")}`, "Amount"]} />
+              <Legend />
+              <Bar dataKey="amountInr" name="Amount (₹)" radius={[6, 6, 0, 0]}>
+                {revenueBreakdownData.map((entry) => (
+                  <Cell key={entry.method} fill={REVENUE_COLORS[entry.method] || "#111111"} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
 
-        <BarSeriesCard
+        <ChartCard
+          title="Booking Trend"
+          subtitle="Daily bookings created in selected window"
+          isEmpty={bookingTrendData.length === 0}
+          emptyText="No bookings recorded in this date range."
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={bookingTrendData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
+              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+              <Tooltip />
+              <Legend />
+              <Area
+                type="monotone"
+                dataKey="bookings"
+                name="Bookings"
+                stroke="#111111"
+                fill="#fef08a"
+                strokeWidth={2}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard
+          title="Collected Revenue Trend (INR)"
+          subtitle="Daily captured Razorpay vs COD revenue"
+          isEmpty={revenueTrendData.length === 0}
+          emptyText="No captured payments recorded in this date range."
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={revenueTrendData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
+              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 12 }} />
+              <Tooltip formatter={(value) => [`₹${Number(value).toLocaleString("en-IN")}`]} />
+              <Legend />
+              <Bar dataKey="razorpay" name="Razorpay (₹)" stackId="a" fill="#111111" radius={[0, 0, 0, 0]} />
+              <Bar dataKey="cod" name="COD (₹)" stackId="a" fill="#facc15" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard
+          title="User Registration Growth"
+          subtitle="Daily customer and provider signups"
+          isEmpty={combinedGrowthData.length === 0}
+          emptyText="No registrations recorded in this date range."
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={combinedGrowthData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
+              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+              <Tooltip />
+              <Legend />
+              <Line type="monotone" dataKey="customers" name="Customers" stroke="#eab308" strokeWidth={2} />
+              <Line type="monotone" dataKey="providers" name="Providers" stroke="#111111" strokeWidth={2} />
+            </LineChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard
           title="Provider Verification Status"
           subtitle="Current verification lifecycle distribution"
-          rows={(charts.verificationDistribution || []).map((r) => ({
-            label: r.label,
-            value: r.count,
-          }))}
+          isEmpty={verificationData.every((r) => r.count === 0)}
           emptyText="No provider profiles found."
-          color="#facc15"
-        />
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={verificationData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
+              <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+              <Tooltip />
+              <Bar dataKey="count" name="Providers" fill="#facc15" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
 
-        <BarSeriesCard
+        <ChartCard
           title="Service Category Distribution"
-          subtitle="Services per category across the catalogue"
-          rows={(charts.categoryDistribution || []).map((r) => ({
-            label: `${r.category}${r.isActive ? "" : " (Inactive)"}`,
-            value: r.services,
-          }))}
+          subtitle="Services and curated providers per category"
+          isEmpty={categoryData.length === 0}
           emptyText="No categories found."
-          color="#111111"
-        />
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={categoryData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
+              <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+              <Tooltip />
+              <Legend />
+              <Bar dataKey="services" name="Services" fill="#111111" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="curatedProviders" name="Curated Pros" fill="#facc15" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
 
-        <BarSeriesCard
+        <ChartCard
           title="Support Enquiries Breakdown"
           subtitle="Current enquiry status distribution"
-          rows={(charts.enquiryDistribution || []).map((r) => ({
-            label: r.label,
-            value: r.count,
-          }))}
+          isEmpty={enquiryData.every((r) => r.count === 0)}
           emptyText="No support enquiries recorded yet."
-          color="#facc15"
-        />
-
-        {/* Unavailable Booking/Revenue Notice */}
-        <div
-          style={{
-            background: "#ffffff",
-            border: "1px solid #e4e4e7",
-            borderRadius: 16,
-            padding: 20,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            gap: 10,
-          }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#111111" }}>
-            <BarChart3 size={18} />
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
-              Booking &amp; Revenue Trends
-            </h3>
-          </div>
-          <div
-            style={{
-              padding: 16,
-              borderRadius: 12,
-              background: "#fafafa",
-              border: "1px dashed #d4d4d8",
-              fontSize: 13.5,
-              color: "#52525b",
-              lineHeight: 1.55,
-              display: "flex",
-              gap: 10,
-            }}
-          >
-            <Info size={18} style={{ flexShrink: 0, marginTop: 2, color: "#71717a" }} />
-            <span>
-              Booking trends, booking status distribution, and revenue charts are unavailable
-              because the Booking and Payment backend models are not yet implemented. No financial
-              figures are fabricated.
-            </span>
-          </div>
-        </div>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={enquiryData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" />
+              <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+              <Tooltip />
+              <Bar dataKey="count" name="Enquiries" fill="#facc15" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
       </div>
     </div>
   );

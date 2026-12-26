@@ -65,6 +65,92 @@ async function aggregateDailyGrowth(role, start, end) {
   return rows.map((r) => ({ date: r._id, count: r.count }));
 }
 
+async function aggregateDailyBookings(start, end) {
+  const rows = await Booking.aggregate([
+    {
+      $match: {
+        createdAt: { $gte: start, $lte: end },
+      },
+    },
+    {
+      $group: {
+        _id: {
+          $dateToString: { format: "%Y-%m-%d", date: "$createdAt" },
+        },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ]);
+
+  return rows.map((r) => ({ date: r._id, count: r.count }));
+}
+
+async function aggregateDailyRevenue(start, end) {
+  const rows = await Payment.aggregate([
+    {
+      $match: {
+        status: "captured",
+        createdAt: { $gte: start, $lte: end },
+      },
+    },
+    {
+      $group: {
+        _id: {
+          date: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+          paymentMethod: "$paymentMethod",
+        },
+        totalPaise: { $sum: "$amountPaise" },
+      },
+    },
+    { $sort: { "_id.date": 1 } },
+  ]);
+
+  const byDate = new Map();
+  for (const row of rows) {
+    const date = row._id.date;
+    const entry = byDate.get(date) || { date, razorpayPaise: 0, codPaise: 0, totalPaise: 0 };
+    if (row._id.paymentMethod === "cod") {
+      entry.codPaise += row.totalPaise || 0;
+    } else {
+      entry.razorpayPaise += row.totalPaise || 0;
+    }
+    entry.totalPaise = entry.razorpayPaise + entry.codPaise;
+    byDate.set(date, entry);
+  }
+
+  return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function summarizePaymentRows(rows = []) {
+  let razorpayCollectedPaise = 0;
+  let codCollectedPaise = 0;
+  let pendingCodPaise = 0;
+  let totalRefundedPaise = 0;
+
+  for (const row of rows) {
+    const method = row?._id?.paymentMethod || "razorpay";
+    const status = row?._id?.status;
+    if (status === "captured") {
+      if (method === "cod") codCollectedPaise += row.totalPaise || 0;
+      else razorpayCollectedPaise += row.totalPaise || 0;
+    } else if (status === "pending_collection" && method === "cod") {
+      pendingCodPaise += row.totalPaise || 0;
+    } else if (status === "refunded") {
+      totalRefundedPaise += row.refundPaise || row.totalPaise || 0;
+    }
+  }
+
+  const netCollectedRevenuePaise = razorpayCollectedPaise + codCollectedPaise;
+  return {
+    razorpayCollectedPaise,
+    codCollectedPaise,
+    pendingCodPaise,
+    totalRefundedPaise,
+    netCollectedRevenuePaise,
+  };
+}
+
 export const adminGetReports = async (req, res) => {
   try {
     await ensureCatalogueSeeded();
@@ -90,6 +176,8 @@ export const adminGetReports = async (req, res) => {
       closedEnquiries,
       customerGrowth,
       providerGrowth,
+      bookingTrend,
+      revenueTrend,
       categoriesList,
       servicesByCategoryRaw,
       curatedByCategoryRaw,
@@ -125,22 +213,14 @@ export const adminGetReports = async (req, res) => {
       SupportEnquiry.countDocuments({ status: "closed" }),
       aggregateDailyGrowth("customer", start, end),
       aggregateDailyGrowth("provider", start, end),
+      aggregateDailyBookings(start, end),
+      aggregateDailyRevenue(start, end),
       ServiceCategory.find({}).select("name isActive").sort({ displayOrder: 1, name: 1 }).lean(),
       Service.aggregate([
-        {
-          $group: {
-            _id: "$category",
-            serviceCount: { $sum: 1 },
-          },
-        },
+        { $group: { _id: "$category", serviceCount: { $sum: 1 } } },
       ]),
       CuratedProvider.aggregate([
-        {
-          $group: {
-            _id: "$category",
-            curatedCount: { $sum: 1 },
-          },
-        },
+        { $group: { _id: "$category", curatedCount: { $sum: 1 } } },
       ]),
       Booking.countDocuments({}),
       Booking.countDocuments({ status: "completed" }),
@@ -156,12 +236,7 @@ export const adminGetReports = async (req, res) => {
             status: { $nin: ["cancelled", "rejected"] },
           },
         },
-        {
-          $group: {
-            _id: null,
-            totalPaise: { $sum: "$priceSnapshot.totalAmountPaise" },
-          },
-        },
+        { $group: { _id: null, totalPaise: { $sum: "$priceSnapshot.totalAmountPaise" } } },
       ]),
       Payment.aggregate([
         {
@@ -181,23 +256,13 @@ export const adminGetReports = async (req, res) => {
       ]),
     ]);
 
-    let razorpayCollectedPaise = 0;
-    let codCollectedPaise = 0;
-    let pendingCodPaise = 0;
-    let totalRefundedPaise = 0;
-    for (const row of capturedRevenueRaw || []) {
-      const method = row?._id?.paymentMethod || "razorpay";
-      const status = row?._id?.status;
-      if (status === "captured") {
-        if (method === "cod") codCollectedPaise += row.totalPaise || 0;
-        else razorpayCollectedPaise += row.totalPaise || 0;
-      } else if (status === "pending_collection" && method === "cod") {
-        pendingCodPaise += row.totalPaise || 0;
-      } else if (status === "refunded") {
-        totalRefundedPaise += row.refundPaise || row.totalPaise || 0;
-      }
-    }
-    const netCollectedRevenuePaise = razorpayCollectedPaise + codCollectedPaise;
+    const {
+      razorpayCollectedPaise,
+      codCollectedPaise,
+      pendingCodPaise,
+      totalRefundedPaise,
+      netCollectedRevenuePaise,
+    } = summarizePaymentRows(capturedRevenueRaw || []);
 
     const svcMap = new Map(
       servicesByCategoryRaw.map((row) => [String(row._id), row.serviceCount])
@@ -255,6 +320,8 @@ export const adminGetReports = async (req, res) => {
         charts: {
           customerGrowth,
           providerGrowth,
+          bookingTrend,
+          revenueTrend,
           verificationDistribution: [
             { label: "Approved", status: "approved", count: approvedProviders },
             { label: "Pending", status: "pending", count: pendingVerifications },
@@ -274,6 +341,12 @@ export const adminGetReports = async (req, res) => {
             { label: "Completed", status: "completed", count: completedBookings },
             { label: "Cancelled", status: "cancelled", count: cancelledBookings },
             { label: "Rejected", status: "rejected", count: rejectedBookings },
+          ],
+          revenueBreakdown: [
+            { label: "Razorpay Collected", method: "razorpay", amountPaise: razorpayCollectedPaise },
+            { label: "COD Collected", method: "cod", amountPaise: codCollectedPaise },
+            { label: "Pending COD", method: "pending_cod", amountPaise: pendingCodPaise },
+            { label: "Refunded", method: "refunded", amountPaise: totalRefundedPaise },
           ],
         },
         unavailableMetrics: {},

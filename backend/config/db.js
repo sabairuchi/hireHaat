@@ -1,18 +1,33 @@
-
 import mongoose from "mongoose";
 
 const connectDB = async () => {
-  try {
-    const connection = await mongoose.connect(
-      process.env.MONGODB_URI
-    );
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
 
-    console.log(
-      `MongoDB Connected: ${connection.connection.host}`
-    );
+  const uri = process.env.MONGODB_URI || process.env.MONGO_URI;
+  if (!uri) {
+    const err = new Error("MONGODB_URI environment variable is not set.");
+    console.error("MongoDB Connection Failed:", err.message);
+    if (!process.env.VERCEL) {
+      process.exit(1);
+    }
+    throw err;
+  }
+
+  try {
+    const connection = await mongoose.connect(uri, {
+      serverSelectionTimeoutMS: 8000,
+    });
+
+    console.log(`MongoDB Connected: ${connection.connection.host}`);
+    return connection;
   } catch (error) {
     console.error("MongoDB Connection Failed:", error.message);
-    process.exit(1);
+    if (!process.env.VERCEL) {
+      process.exit(1);
+    }
+    throw error;
   }
 };
 

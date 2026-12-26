@@ -1,4 +1,5 @@
 import express from "express";
+import mongoose from "mongoose";
 import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
@@ -25,11 +26,28 @@ dotenv.config();
 
 const app = express();
 
+app.set("trust proxy", 1);
+
 app.use(helmet());
+
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  process.env.FRONTEND_URL,
+  "http://localhost:5173",
+]
+  .filter(Boolean)
+  .map((o) => o.replace(/\/$/, ""));
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      const clean = origin.replace(/\/$/, "");
+      if (allowedOrigins.includes(clean) || /\.vercel\.app$/i.test(clean)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   })
 );
@@ -104,6 +122,7 @@ app.get("/api/health", (req, res) => {
     success: true,
     message: "HireHaat backend is running successfully!",
     status: "Healthy",
+    dbStatus: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
   });
 });
 

@@ -499,3 +499,51 @@
   background: rgba(255, 255, 255, 0.98) !important;
   box-shadow: 0 32px 80px rgba(0, 0, 0, 0.38) !important;
 }
+
+/* Mobile & contrast fixes for full-bleed Admin Login */
+.adm-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.adm-mobile-logo {
+  position: relative;
+  z-index: 2;
+  align-items: center;
+}
+
+.adm-mobile-logo .adm-logo-hire.dark {
+  color: #ffffff !important;
+}
+
+.adm-footer-note {
+  position: relative;
+  z-index: 2;
+  color: rgba(255, 255, 255, 0.85) !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 1024px) {
+  .adm-form-panel::after {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .adm-topbar {
+    width: 100%;
+    padding: 4px 0 8px;
+  }
+  .adm-form-card {
+    margin: 12px auto;
+  }
+  .adm-footer-note {
+    text-align: center;
+    font-size: 12px;
+    padding: 8px 12px 16px;
+  }
+}

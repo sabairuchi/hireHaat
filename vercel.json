@@ -16,6 +16,16 @@
             }
         },
         {
+            "source": "/uploads/(.*)",
+            "destination": {
+                "service": "backend"
+            }
+        },
+        {
+            "source": "/((?!api/|uploads/|assets/|.*\\..*).*)",
+            "destination": "/index.html"
+        },
+        {
             "source": "/(.*)",
             "destination": {
                 "service": "frontend"

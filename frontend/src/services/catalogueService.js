@@ -5,7 +5,8 @@ import {
 } from "../data/allServicesData";
 
 const API_BASE =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD ? "/api" : "http://localhost:5000/api");
 const BACKEND_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
 
 const STATIC_CATEGORY_BY_SLUG = new Map(

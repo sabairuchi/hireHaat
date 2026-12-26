@@ -54,7 +54,37 @@ const limiter = rateLimit({
 });
 
 
+let dbInitPromise = null;
+const ensureInitialized = () => {
+  if (!dbInitPromise) {
+    dbInitPromise = (async () => {
+      await connectDB();
+      await ensureCatalogueSeeded().catch((err) => {
+        console.error("Catalogue auto-seed warning:", err?.message || err);
+      });
+    })().catch((err) => {
+      dbInitPromise = null;
+      throw err;
+    });
+  }
+  return dbInitPromise;
+};
+
 app.use("/api", limiter);
+
+app.use("/api", async (req, res, next) => {
+  if (req.path === "/health") return next();
+  try {
+    await ensureInitialized();
+    return next();
+  } catch (err) {
+    console.error("Database initialization failed:", err?.message || err);
+    return res.status(503).json({
+      success: false,
+      message: "Service temporarily unavailable. Please try again shortly.",
+    });
+  }
+});
 
 app.use("/api/auth", authRoutes);
 app.use("/api/customer", customerRoutes);
@@ -88,22 +118,6 @@ app.use((error, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-
-let dbInitPromise = null;
-const ensureInitialized = () => {
-  if (!dbInitPromise) {
-    dbInitPromise = (async () => {
-      await connectDB();
-      await ensureCatalogueSeeded().catch((err) => {
-        console.error("Catalogue auto-seed warning:", err?.message || err);
-      });
-    })().catch((err) => {
-      dbInitPromise = null;
-      throw err;
-    });
-  }
-  return dbInitPromise;
-};
 
 const startServer = async () => {
   await ensureInitialized();

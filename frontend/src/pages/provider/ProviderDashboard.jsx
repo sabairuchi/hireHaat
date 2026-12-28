@@ -15,6 +15,7 @@ import ProviderOfferingsSection from "../../components/provider/ProviderOffering
 import ProviderDocumentsSection from "../../components/provider/ProviderDocumentsSection";
 import ProviderBookingsSection from "../../components/provider/ProviderBookingsSection";
 import ProviderSecuritySection from "../../components/provider/ProviderSecuritySection";
+import NotificationBell from "../../components/common/NotificationBell";
 import "./ProviderDashboard.css";
 
 function computeProfileCompletion(profile, documents) {
@@ -117,6 +118,9 @@ export default function ProviderDashboard() {
 
       <div className="pdash-main">
         <main className="pdash-content">
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
+            <NotificationBell />
+          </div>
           {dataError && (
             <div className="pdash-alert error" role="alert">
               <AlertCircle size={16} />

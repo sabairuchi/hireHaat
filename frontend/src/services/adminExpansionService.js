@@ -37,3 +37,18 @@ export async function adminChangePassword(payload) {
   const response = await apiClient.put("/admin/change-password", payload);
   return response.data;
 }
+
+export async function adminFetchCommissionSettings() {
+  const res = await apiClient.get("/admin/settings/commission");
+  return res.data?.data;
+}
+
+export async function adminUpdateCommissionSettings(payload) {
+  const res = await apiClient.put("/admin/settings/commission", payload);
+  return res.data;
+}
+
+export async function adminFetchCommissionReport() {
+  const res = await apiClient.get("/admin/reports/commission");
+  return res.data?.data;
+}

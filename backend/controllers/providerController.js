@@ -5,6 +5,7 @@ import Service from "../models/service.js";
 import { removeStoredProviderDocument, storeProviderDocument } from "../utils/providerDocumentStorage.js";
 import { isProviderDocumentId, safeDocumentMetadata, sendProviderDocumentDownload } from "../utils/providerDocumentAccess.js";
 import { hasRequiredDocuments, missingRequiredDocuments } from "../utils/providerVerification.js";
+import { notifyAdmins } from "../utils/notifications.js";
 import crypto from "crypto";
 
 const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
@@ -288,6 +289,14 @@ export const submitProviderVerification = async (req, res) => {
       { new: true, runValidators: true },
     );
     if (!submitted) return res.status(409).json({ success: false, message: "Verification status changed. Please try again." });
+    await notifyAdmins({
+      title: "New Provider Verification Request",
+      message: `${submitted.businessName || req.user.fullName || "A provider"} submitted documents for verification.`,
+      type: "provider_verification",
+      relatedEntityId: String(submitted._id),
+      link: "/admin/provider-verifications",
+      dedupeKeyPrefix: `provider_verification:${submitted._id}:${submitted.updatedAt?.getTime?.() || Date.now()}`,
+    });
     return res.json({ success: true, message: "Verification submitted for review." });
   } catch {
     return res.status(500).json({ success: false, message: "Unable to submit verification." });

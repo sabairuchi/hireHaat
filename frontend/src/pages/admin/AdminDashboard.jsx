@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
@@ -29,8 +29,9 @@ import BookingsManager from "../../components/admin/BookingsManager";
 import PaymentsManager from "../../components/admin/PaymentsManager";
 import ReviewsManager from "../../components/admin/ReviewsManager";
 import SupportEnquiriesManager from "../../components/admin/SupportEnquiriesManager";
-import ReportsAnalyticsManager from "../../components/admin/ReportsAnalyticsManager";
+const ReportsAnalyticsManager = lazy(() => import("../../components/admin/ReportsAnalyticsManager"));
 import AdminSettingsManager from "../../components/admin/AdminSettingsManager";
+import NotificationBell from "../../components/common/NotificationBell";
 import "../customer/CustomerAuth.css";
 import "../provider/ProviderDashboard.css";
 import "./AdminDashboard.css";
@@ -330,6 +331,9 @@ export default function AdminDashboard({ initialSection = "overview" }) {
         </header>
 
         <main className="adash-content">
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
+            <NotificationBell />
+          </div>
           {activeSection === "curated-providers" ? (
             <CuratedProvidersManager />
           ) : activeSection === "provider-verifications" ? (
@@ -351,7 +355,9 @@ export default function AdminDashboard({ initialSection = "overview" }) {
           ) : activeSection === "support" ? (
             <SupportEnquiriesManager />
           ) : activeSection === "reports" ? (
-            <ReportsAnalyticsManager />
+            <Suspense fallback={<div style={{ padding: 24, color: "#71717a" }}>Loading analytics...</div>}>
+              <ReportsAnalyticsManager />
+            </Suspense>
           ) : activeSection === "settings" ? (
             <AdminSettingsManager />
           ) : (

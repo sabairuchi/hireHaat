@@ -7,6 +7,7 @@ import Booking, {
 import Provider from "../models/provider.js";
 import ProviderService from "../models/providerService.js";
 import User from "../models/user.js";
+import { createNotification } from "../utils/notifications.js";
 
 const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -279,6 +280,29 @@ export const createBooking = async (req, res) => {
       return doc;
     });
 
+    await createNotification({
+      recipient: req.user._id,
+      role: "customer",
+      title: "Booking Request Submitted",
+      message: `Your booking ${created.bookingCode} for ${offering.service.name} on ${scheduledDate} at ${scheduledTime} has been submitted.`,
+      type: "booking_created",
+      relatedBooking: created._id,
+      link: "/customer/dashboard",
+      dedupeKey: `booking_created:customer:${created._id}`,
+    });
+    if (offering.provider?.user) {
+      await createNotification({
+        recipient: offering.provider.user,
+        role: "provider",
+        title: "New Booking Assigned",
+        message: `New booking ${created.bookingCode} for ${offering.service.name} on ${scheduledDate} at ${scheduledTime}.`,
+        type: "booking_created",
+        relatedBooking: created._id,
+        link: "/provider/dashboard",
+        dedupeKey: `booking_created:provider:${created._id}`,
+      });
+    }
+
     return res.status(201).json({
       success: true,
       message: "Booking request submitted successfully.",
@@ -365,6 +389,31 @@ export const cancelMyBooking = async (req, res) => {
       note: reason.slice(0, 500),
     });
     await booking.save();
+
+    await createNotification({
+      recipient: req.user._id,
+      role: "customer",
+      title: "Booking Cancelled",
+      message: `Booking ${booking.bookingCode} has been cancelled.`,
+      type: "booking_cancelled",
+      relatedBooking: booking._id,
+      link: "/customer/dashboard",
+      dedupeKey: `booking_cancelled:customer:${booking._id}`,
+    });
+    const cancelProvider = await Provider.findById(booking.provider).select("user").lean();
+    if (cancelProvider?.user) {
+      await createNotification({
+        recipient: cancelProvider.user,
+        role: "provider",
+        title: "Booking Cancelled by Customer",
+        message: `Booking ${booking.bookingCode} was cancelled by the customer.`,
+        type: "booking_cancelled",
+        relatedBooking: booking._id,
+        link: "/provider/dashboard",
+        dedupeKey: `booking_cancelled:provider:${booking._id}`,
+      });
+    }
+
     return res.status(200).json({ success: true, message: "Booking cancelled.", data: booking });
   } catch {
     return res.status(500).json({ success: false, message: "Unable to cancel booking." });
@@ -468,6 +517,17 @@ export const updateProviderBookingStatus = async (req, res) => {
 
       await booking.save(session ? { session } : undefined);
       return booking;
+    });
+
+    await createNotification({
+      recipient: updated.customer,
+      role: "customer",
+      title: `Booking ${nextStatus.replace("_", " ")}`,
+      message: `Your booking ${updated.bookingCode} status was updated to ${nextStatus.replace("_", " ")}.`,
+      type: "booking_status",
+      relatedBooking: updated._id,
+      link: "/customer/dashboard",
+      dedupeKey: `booking_status:customer:${updated._id}:${nextStatus}:${updated.statusHistory.length}`,
     });
 
     return res.status(200).json({
@@ -576,6 +636,30 @@ export const adminUpdateBookingStatus = async (req, res) => {
       note: reason,
     });
     await booking.save();
+
+    await createNotification({
+      recipient: booking.customer,
+      role: "customer",
+      title: `Booking ${nextStatus.replace("_", " ")}`,
+      message: `Booking ${booking.bookingCode} was updated to ${nextStatus.replace("_", " ")} by HireHaat admin.`,
+      type: "booking_status",
+      relatedBooking: booking._id,
+      link: "/customer/dashboard",
+      dedupeKey: `booking_status:admin:customer:${booking._id}:${nextStatus}:${booking.statusHistory.length}`,
+    });
+    const adminProvider = await Provider.findById(booking.provider).select("user").lean();
+    if (adminProvider?.user) {
+      await createNotification({
+        recipient: adminProvider.user,
+        role: "provider",
+        title: `Booking ${nextStatus.replace("_", " ")}`,
+        message: `Booking ${booking.bookingCode} was updated to ${nextStatus.replace("_", " ")} by HireHaat admin.`,
+        type: "booking_status",
+        relatedBooking: booking._id,
+        link: "/provider/dashboard",
+        dedupeKey: `booking_status:admin:provider:${booking._id}:${nextStatus}:${booking.statusHistory.length}`,
+      });
+    }
 
     return res.status(200).json({ success: true, message: `Booking marked as ${nextStatus}.`, data: booking });
   } catch {

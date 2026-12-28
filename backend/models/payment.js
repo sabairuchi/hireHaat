@@ -26,6 +26,21 @@ const refundSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const commissionSnapshotSchema = new mongoose.Schema(
+  {
+    commissionRateBps: { type: Number, min: 0, max: 10000, required: true },
+    grossAmountPaise: { type: Number, min: 0, required: true },
+    commissionAmountPaise: { type: Number, min: 0, required: true },
+    providerSharePaise: { type: Number, min: 0, required: true },
+    refundedAmountPaise: { type: Number, min: 0, default: 0 },
+    refundedCommissionPaise: { type: Number, min: 0, default: 0 },
+    netCommissionPaise: { type: Number, min: 0, required: true },
+    netProviderSharePaise: { type: Number, min: 0, required: true },
+    calculatedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const paymentSchema = new mongoose.Schema(
   {
     booking: {
@@ -102,6 +117,10 @@ const paymentSchema = new mongoose.Schema(
       collectedByUser: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
       collectedAt: { type: Date, default: null },
       note: { type: String, trim: true, maxlength: 500, default: "" },
+    },
+    commissionSnapshot: {
+      type: commissionSnapshotSchema,
+      default: null,
     },
     webhookEvents: {
       type: [String],

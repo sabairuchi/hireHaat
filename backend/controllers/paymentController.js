@@ -3,7 +3,15 @@ import mongoose from "mongoose";
 import Booking from "../models/booking.js";
 import Payment from "../models/payment.js";
 import Provider from "../models/provider.js";
-import { getRazorpayClient, isRazorpayConfigured } from "../config/razorpay.js";
+import {
+  getRazorpayClient,
+  getRazorpayKeyId,
+  getRazorpayKeySecret,
+  isRazorpayConfigured,
+} from "../config/razorpay.js";
+import { buildActiveCommissionSnapshot } from "./commissionController.js";
+import { applyRefundToCommissionSnapshot } from "../utils/commission.js";
+import { createNotification, notifyAdmins } from "../utils/notifications.js";
 
 function timingSafeHexEqual(a, b) {
   if (!a || !b || typeof a !== "string" || typeof b !== "string") return false;
@@ -130,7 +138,7 @@ export const createOrder = async (req, res) => {
         currency,
         bookingCode: booking.bookingCode,
         paymentId: payment._id,
-        keyId: process.env.RAZORPAY_KEY_ID,
+        keyId: getRazorpayKeyId(),
       },
     });
   } catch (error) {
@@ -184,7 +192,7 @@ export const verifyPayment = async (req, res) => {
       orderId,
       paymentId,
       signature,
-      secret: process.env.RAZORPAY_KEY_SECRET,
+      secret: getRazorpayKeySecret(),
     });
 
     if (!valid) {
@@ -203,6 +211,9 @@ export const verifyPayment = async (req, res) => {
     payment.razorpaySignature = signature;
     payment.status = "captured";
     payment.failureReason = "";
+    if (!payment.commissionSnapshot) {
+      payment.commissionSnapshot = await buildActiveCommissionSnapshot(payment.amountPaise);
+    }
     await payment.save();
 
     booking.paymentStatus = "paid";
@@ -217,6 +228,32 @@ export const verifyPayment = async (req, res) => {
       });
     }
     await booking.save();
+
+    await createNotification({
+      recipient: booking.customer,
+      role: "customer",
+      title: "Payment Successful",
+      message: `Payment of ₹${(payment.amountPaise / 100).toFixed(2)} for booking ${booking.bookingCode} was verified.`,
+      type: "payment_success",
+      relatedBooking: booking._id,
+      relatedPayment: payment._id,
+      link: "/customer/dashboard",
+      dedupeKey: `payment_success:customer:${payment._id}`,
+    });
+    const paidProvider = await Provider.findById(booking.provider).select("user").lean();
+    if (paidProvider?.user) {
+      await createNotification({
+        recipient: paidProvider.user,
+        role: "provider",
+        title: "Payment Received",
+        message: `Customer payment for booking ${booking.bookingCode} has been verified.`,
+        type: "payment_success",
+        relatedBooking: booking._id,
+        relatedPayment: payment._id,
+        link: "/provider/dashboard",
+        dedupeKey: `payment_success:provider:${payment._id}`,
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -267,6 +304,9 @@ export const handleWebhook = async (req, res) => {
         payment.razorpayPaymentId = paymentEntity.id || payment.razorpayPaymentId;
         payment.status = "captured";
         payment.method = paymentEntity.method || payment.method;
+        if (!payment.commissionSnapshot) {
+          payment.commissionSnapshot = await buildActiveCommissionSnapshot(payment.amountPaise);
+        }
         if (eventId) payment.webhookEvents.push(eventId);
         await payment.save();
 
@@ -283,6 +323,17 @@ export const handleWebhook = async (req, res) => {
             });
           }
           await booking.save();
+          await createNotification({
+            recipient: booking.customer,
+            role: "customer",
+            title: "Payment Successful",
+            message: `Payment of ₹${(payment.amountPaise / 100).toFixed(2)} for booking ${booking.bookingCode} was captured.`,
+            type: "payment_success",
+            relatedBooking: booking._id,
+            relatedPayment: payment._id,
+            link: "/customer/dashboard",
+            dedupeKey: `payment_success:customer:${payment._id}`,
+          });
         }
       }
     } else if (event === "payment.failed" && paymentEntity?.order_id) {
@@ -300,6 +351,26 @@ export const handleWebhook = async (req, res) => {
         if (booking && booking.paymentStatus !== "paid") {
           booking.paymentStatus = "failed";
           await booking.save();
+          await createNotification({
+            recipient: booking.customer,
+            role: "customer",
+            title: "Payment Failed",
+            message: `Payment failed for booking ${booking.bookingCode}. You can retry from My Bookings.`,
+            type: "payment_failed",
+            relatedBooking: booking._id,
+            relatedPayment: payment._id,
+            link: "/customer/dashboard",
+            dedupeKey: `payment_failed:customer:${payment._id}:${eventId || paymentEntity.id || "fail"}`,
+          });
+          await notifyAdmins({
+            title: "Payment Failed Alert",
+            message: `Razorpay payment failed for booking ${booking.bookingCode}.`,
+            type: "admin_alert",
+            relatedBooking: booking._id,
+            relatedPayment: payment._id,
+            link: "/admin/payments",
+            dedupeKeyPrefix: `payment_failed:admin:${payment._id}:${eventId || paymentEntity.id || "fail"}`,
+          });
         }
       }
     } else if (event === "refund.processed" && refundEntity?.payment_id) {
@@ -316,10 +387,27 @@ export const handleWebhook = async (req, res) => {
           status: "processed",
           refundedAt: new Date(),
         };
+        if (payment.commissionSnapshot) {
+          payment.commissionSnapshot = applyRefundToCommissionSnapshot({
+            snapshot: payment.commissionSnapshot,
+            totalRefundedPaise: payment.refund.amountPaise,
+          });
+        }
         if (eventId) payment.webhookEvents.push(eventId);
         await payment.save();
 
         await Booking.findByIdAndUpdate(payment.booking, { paymentStatus: "refunded" });
+        await createNotification({
+          recipient: payment.customer,
+          role: "customer",
+          title: "Refund Completed",
+          message: `Refund of ₹${((payment.refund?.amountPaise || payment.amountPaise) / 100).toFixed(2)} has been processed.`,
+          type: "refund_completed",
+          relatedBooking: payment.booking,
+          relatedPayment: payment._id,
+          link: "/customer/dashboard",
+          dedupeKey: `refund_completed:customer:${payment._id}:${payment.refund?.razorpayRefundId || "full"}`,
+        });
       }
     }
 
@@ -404,6 +492,32 @@ export const selectCodPayment = async (req, res) => {
     booking.paymentStatus = "pending_collection";
     await booking.save();
 
+    await createNotification({
+      recipient: booking.customer,
+      role: "customer",
+      title: "Cash on Delivery Selected",
+      message: `Booking ${booking.bookingCode} is set to Cash on Delivery (₹${(payment.amountPaise / 100).toFixed(2)}).`,
+      type: "cod_selected",
+      relatedBooking: booking._id,
+      relatedPayment: payment._id,
+      link: "/customer/dashboard",
+      dedupeKey: `cod_selected:customer:${payment._id}`,
+    });
+    const codProvider = await Provider.findById(booking.provider).select("user").lean();
+    if (codProvider?.user) {
+      await createNotification({
+        recipient: codProvider.user,
+        role: "provider",
+        title: "COD Booking Confirmed",
+        message: `Booking ${booking.bookingCode} is Cash on Delivery (₹${(payment.amountPaise / 100).toFixed(2)} due after completion).`,
+        type: "cod_selected",
+        relatedBooking: booking._id,
+        relatedPayment: payment._id,
+        link: "/provider/dashboard",
+        dedupeKey: `cod_selected:provider:${payment._id}`,
+      });
+    }
+
     return res.status(201).json({
       success: true,
       message: "Cash on Delivery selected. Pay the service provider after service completion.",
@@ -472,11 +586,26 @@ export const confirmCodCollection = async (req, res) => {
       collectedAt: new Date(),
       note: String(note || "").trim().slice(0, 500),
     };
+    if (!payment.commissionSnapshot) {
+      payment.commissionSnapshot = await buildActiveCommissionSnapshot(payment.amountPaise);
+    }
     await payment.save();
 
     booking.paymentStatus = "paid";
     booking.paidAt = payment.codCollection.collectedAt;
     await booking.save();
+
+    await createNotification({
+      recipient: booking.customer,
+      role: "customer",
+      title: "Cash Payment Confirmed",
+      message: `Cash payment of ₹${(payment.amountPaise / 100).toFixed(2)} for booking ${booking.bookingCode} was confirmed by the provider.`,
+      type: "cod_collected",
+      relatedBooking: booking._id,
+      relatedPayment: payment._id,
+      link: "/customer/dashboard",
+      dedupeKey: `cod_collected:customer:${payment._id}`,
+    });
 
     return res.status(200).json({
       success: true,
@@ -635,10 +764,28 @@ export const initiateRefund = async (req, res) => {
       refundedBy: req.user._id,
       refundedAt: new Date(),
     };
+    if (payment.commissionSnapshot) {
+      payment.commissionSnapshot = applyRefundToCommissionSnapshot({
+        snapshot: payment.commissionSnapshot,
+        totalRefundedPaise: newRefundedTotal,
+      });
+    }
     await payment.save();
 
     await Booking.findByIdAndUpdate(payment.booking, {
       paymentStatus: payment.status === "refunded" ? "refunded" : "refund_pending",
+    });
+
+    await createNotification({
+      recipient: payment.customer,
+      role: "customer",
+      title: payment.status === "refunded" ? "Refund Completed" : "Refund Initiated",
+      message: `A refund of ₹${((refund.amount || requestedPaise) / 100).toFixed(2)} has been ${payment.status === "refunded" ? "completed" : "initiated"}.`,
+      type: payment.status === "refunded" ? "refund_completed" : "refund_initiated",
+      relatedBooking: payment.booking,
+      relatedPayment: payment._id,
+      link: "/customer/dashboard",
+      dedupeKey: `refund_${payment.status}:customer:${payment._id}:${refund.id}`,
     });
 
     return res.status(200).json({

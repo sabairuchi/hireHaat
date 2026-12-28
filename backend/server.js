@@ -16,6 +16,7 @@ import contactRoutes from "./routes/contactRoutes.js";
 import bookingRoutes from "./routes/bookingRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 import { handleWebhook } from "./controllers/paymentController.js";
 import { serveCuratedProviderImage } from "./controllers/curatedProviderController.js";
 import { serveCatalogueImage } from "./controllers/catalogueController.js";
@@ -114,6 +115,7 @@ app.use("/api/contact", contactRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/reviews", reviewRoutes);
+app.use("/api/notifications", notificationRoutes);
 app.get("/uploads/curated-providers/:filename", serveCuratedProviderImage);
 app.get("/uploads/catalogue/:filename", serveCatalogueImage);
 

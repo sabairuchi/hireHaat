@@ -21,9 +21,7 @@ const router = express.Router();
 
 router.post("/login", loginLimiter, loginUser);
 
-router.post("/register", registerUser); 
-
-router.post("/login", loginUser);
+router.post("/register", registerUser);
 
 router.post("/forgot-password", forgotPassword);
 

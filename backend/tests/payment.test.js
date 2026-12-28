@@ -107,3 +107,37 @@ test("confirmCodCollection rejects invalid bookingId", async () => {
   assert.equal(res.statusCode, 400);
   assert.equal(res.body.success, false);
 });
+
+import {
+  getRazorpayKeyId,
+  getRazorpayKeySecret,
+  isRazorpayConfigured,
+} from "../config/razorpay.js";
+
+test("Razorpay config resolves both RAZORPAY_KEY_* and RAZORPAY_API_* variable names", () => {
+  const prev = {
+    k: process.env.RAZORPAY_KEY_ID,
+    s: process.env.RAZORPAY_KEY_SECRET,
+    ak: process.env.RAZORPAY_API_KEY,
+    as: process.env.RAZORPAY_API_SECRET,
+  };
+  try {
+    delete process.env.RAZORPAY_KEY_ID;
+    delete process.env.RAZORPAY_KEY_SECRET;
+    process.env.RAZORPAY_API_KEY = "rzp_test_fallback_id";
+    process.env.RAZORPAY_API_SECRET = "test_fallback_secret";
+
+    assert.equal(isRazorpayConfigured(), true);
+    assert.equal(getRazorpayKeyId(), "rzp_test_fallback_id");
+    assert.equal(getRazorpayKeySecret(), "test_fallback_secret");
+  } finally {
+    if (prev.k === undefined) delete process.env.RAZORPAY_KEY_ID;
+    else process.env.RAZORPAY_KEY_ID = prev.k;
+    if (prev.s === undefined) delete process.env.RAZORPAY_KEY_SECRET;
+    else process.env.RAZORPAY_KEY_SECRET = prev.s;
+    if (prev.ak === undefined) delete process.env.RAZORPAY_API_KEY;
+    else process.env.RAZORPAY_API_KEY = prev.ak;
+    if (prev.as === undefined) delete process.env.RAZORPAY_API_SECRET;
+    else process.env.RAZORPAY_API_SECRET = prev.as;
+  }
+});

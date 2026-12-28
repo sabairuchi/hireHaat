@@ -1,7 +1,5 @@
-import { useState, useEffect } from "react";
+import { Suspense, lazy, useState, useEffect } from "react";
 import {
-  ChevronLeft,
-  ChevronRight,
   ShieldCheck,
   Star,
   CheckCircle2,
@@ -29,29 +27,29 @@ import Footer from "./components/Footer";
 import { useAuth } from "./context/AuthContext";
 import CustomerLogin from "./pages/customer/CustomerLogin";
 import CustomerRegister from "./pages/customer/CustomerRegister";
-import CustomerDashboard from "./pages/customer/CustomerDashboard";
+const CustomerDashboard = lazy(() => import("./pages/customer/CustomerDashboard"));
 import ProviderLogin from "./pages/provider/ProviderLogin";
 import ProviderRegister from "./pages/provider/ProviderRegister";
-import ProviderDashboard from "./pages/provider/ProviderDashboard";
+const ProviderDashboard = lazy(() => import("./pages/provider/ProviderDashboard"));
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 import VerifyEmail from "./pages/auth/VerifyEmail";
 import AdminLogin from "./pages/admin/AdminLogin";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AboutUs from "./pages/public/AboutUs";
-import ContactUs from "./pages/public/ContactUs";
-import AllServices from "./pages/public/AllServices";
-import ServiceDetails from "./pages/public/ServiceDetails";
-import PrivacyPolicy from "./pages/public/PrivacyPolicy";
-import TermsAndConditions from "./pages/public/TermsAndConditions";
-import RefundPolicy from "./pages/public/RefundPolicy";
-import HelpCenter from "./pages/public/HelpCenter";
-import HomeCleaning from "./pages/public/HomeCleaning";
-import BeautyWellness from "./pages/public/BeautyWellness";
-import RepairingMaintenance from "./pages/public/RepairingMaintenance";
-import Education from "./pages/public/Education";
-import ProfessionalsDirectory from "./pages/public/ProfessionalsDirectory";
-import ProfessionalDetails from "./pages/public/ProfessionalDetails";
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AboutUs = lazy(() => import("./pages/public/AboutUs"));
+const ContactUs = lazy(() => import("./pages/public/ContactUs"));
+const AllServices = lazy(() => import("./pages/public/AllServices"));
+const ServiceDetails = lazy(() => import("./pages/public/ServiceDetails"));
+const PrivacyPolicy = lazy(() => import("./pages/public/PrivacyPolicy"));
+const TermsAndConditions = lazy(() => import("./pages/public/TermsAndConditions"));
+const RefundPolicy = lazy(() => import("./pages/public/RefundPolicy"));
+const HelpCenter = lazy(() => import("./pages/public/HelpCenter"));
+const HomeCleaning = lazy(() => import("./pages/public/HomeCleaning"));
+const BeautyWellness = lazy(() => import("./pages/public/BeautyWellness"));
+const RepairingMaintenance = lazy(() => import("./pages/public/RepairingMaintenance"));
+const Education = lazy(() => import("./pages/public/Education"));
+const ProfessionalsDirectory = lazy(() => import("./pages/public/ProfessionalsDirectory"));
+const ProfessionalDetails = lazy(() => import("./pages/public/ProfessionalDetails"));
 import "./index.css";
 
 const slides = [
@@ -147,14 +145,6 @@ function HomePage() {
     }, 6000);
     return () => clearInterval(timer);
   }, []);
-
-  const handlePrev = () => {
-    setActiveSlide((prev) => (prev - 1 + slides.length) % slides.length);
-  };
-
-  const handleNext = () => {
-    setActiveSlide((prev) => (prev + 1) % slides.length);
-  };
 
   return (
     <div className="hirehaat-app">
@@ -550,6 +540,7 @@ function PublicAuthRoute({ children }) {
 
 export default function App() {
   return (
+    <Suspense fallback={<AuthBootstrapScreen />}>
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route
@@ -740,5 +731,6 @@ export default function App() {
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

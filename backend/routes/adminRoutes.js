@@ -42,6 +42,11 @@ import {
 } from "../controllers/supportController.js";
 import { adminGetReports } from "../controllers/reportsController.js";
 import {
+  adminGetCommissionReport,
+  adminGetCommissionSettings,
+  adminUpdateCommissionSettings,
+} from "../controllers/commissionController.js";
+import {
   adminListOfferings,
   adminReviewOffering,
 } from "../controllers/providerServiceController.js";
@@ -96,6 +101,9 @@ router.get("/enquiries/:id", adminGetEnquiryById);
 router.patch("/enquiries/:id", adminUpdateEnquiry);
 
 router.get("/reports", adminGetReports);
+router.get("/reports/commission", adminGetCommissionReport);
+router.get("/settings/commission", adminGetCommissionSettings);
+router.put("/settings/commission", adminUpdateCommissionSettings);
 
 router.get("/profile", getAdminProfile);
 router.put("/profile", updateAdminProfile);

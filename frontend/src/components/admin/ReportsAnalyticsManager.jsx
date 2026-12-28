@@ -18,6 +18,7 @@ import {
 import { extractApiErrorMessage } from "../../services/apiClient";
 import { formatPaiseToInr } from "../../services/bookingService";
 import { adminFetchReports } from "../../services/adminExpansionService";
+import CommissionReportSection from "./CommissionReportSection";
 
 const STATUS_COLORS = {
   pending: "#facc15",
@@ -659,6 +660,8 @@ export default function ReportsAnalyticsManager() {
           </ResponsiveContainer>
         </ChartCard>
       </div>
+
+      <CommissionReportSection />
     </div>
   );
 }

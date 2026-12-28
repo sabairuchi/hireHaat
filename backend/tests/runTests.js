@@ -10,3 +10,6 @@ import "./booking.test.js";
 import "./payment.test.js";
 import "./review.test.js";
 import "./reports.test.js";
+import "./commission.test.js";
+import "./notification.test.js";
+import "./catalogue.test.js";

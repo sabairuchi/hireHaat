@@ -1,13 +1,51 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { exploreBannerData } from "../data/exploreServicesData";
+import { fetchPublicCatalogue } from "../services/catalogueService";
 import "./ExploreServices.css";
 
 export default function ExploreServices({
   data = exploreBannerData,
   onExploreClick = () => {},
 }) {
+  const navigate = useNavigate();
   const sectionRef = useRef(null);
+  const [liveCategories, setLiveCategories] = useState([]);
+  const [catLoading, setCatLoading] = useState(true);
+  const [catError, setCatError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicCatalogue()
+      .then(({ categories = [], services = [] }) => {
+        if (!active) return;
+        const counts = new Map();
+        for (const s of services) {
+          const key = s.categorySlug || String(s.category || "").toLowerCase();
+          if (key) counts.set(key, (counts.get(key) || 0) + 1);
+        }
+        const mapped = categories.map((cat) => ({
+          id: cat._id || cat.slug || cat.id,
+          name: cat.title || cat.name || cat.id,
+          slug: cat.slug || "",
+          count:
+            counts.get(cat.slug) ??
+            counts.get(String(cat.title || cat.name || "").toLowerCase()) ??
+            0,
+        }));
+        setLiveCategories(mapped);
+      })
+      .catch(() => {
+        if (active) setCatError(true);
+      })
+      .finally(() => {
+        if (active) setCatLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [hasEntered, setHasEntered] = useState(() => {
     if (typeof window !== "undefined" && window.matchMedia) {
       return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -73,6 +111,52 @@ export default function ExploreServices({
                 </li>
               ))}
             </ul>
+
+            {/* Live Active Categories from Backend */}
+            {catLoading ? (
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
+                {[1, 2, 3, 4].map((n) => (
+                  <span
+                    key={n}
+                    style={{
+                      width: 110,
+                      height: 30,
+                      borderRadius: 999,
+                      background: "rgba(255,255,255,0.55)",
+                      display: "inline-block",
+                    }}
+                  />
+                ))}
+              </div>
+            ) : !catError && liveCategories.length > 0 ? (
+              <div
+                style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}
+                aria-label="Active Service Categories"
+              >
+                {liveCategories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() =>
+                      navigate(cat.slug ? `/services/${cat.slug}` : "/services")
+                    }
+                    style={{
+                      padding: "6px 12px",
+                      borderRadius: 999,
+                      border: "1px solid rgba(17,17,17,0.14)",
+                      background: "rgba(255,255,255,0.88)",
+                      color: "#111111",
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {cat.name}
+                    {cat.count > 0 ? ` (${cat.count})` : ""}
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
             <div className="es-cta-wrap">
               <button

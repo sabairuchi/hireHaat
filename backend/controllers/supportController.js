@@ -4,6 +4,7 @@ import SupportEnquiry, {
   ENQUIRY_STATUSES,
   ENQUIRY_TYPES,
 } from "../models/supportEnquiry.js";
+import { notifyAdmins } from "../utils/notifications.js";
 
 const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 const PHONE_REGEX = /^\+?[0-9]{7,15}$/;
@@ -78,6 +79,15 @@ export const submitContactEnquiry = async (req, res) => {
           note: "Enquiry submitted via Contact Us page.",
         },
       ],
+    });
+
+    await notifyAdmins({
+      title: "New Support Enquiry",
+      message: `${created.enquiryCode}: ${created.subject || created.enquiryType} from ${created.fullName}.`,
+      type: "support_enquiry",
+      relatedEntityId: String(created._id),
+      link: "/admin/support",
+      dedupeKeyPrefix: `support_enquiry:${created._id}`,
     });
 
     return res.status(201).json({

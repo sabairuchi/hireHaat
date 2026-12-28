@@ -22,6 +22,7 @@ import ProfileSection from "../../components/customer/ProfileSection";
 import AddressesSection from "../../components/customer/AddressesSection";
 import CustomerBookingsSection from "../../components/customer/CustomerBookingsSection";
 import SecuritySection from "../../components/customer/SecuritySection";
+import NotificationBell from "../../components/common/NotificationBell";
 import "./CustomerDashboard.css";
 
 export default function CustomerDashboard() {
@@ -183,10 +184,13 @@ export default function CustomerDashboard() {
                 one place.
               </p>
             </div>
-            <Link to="/" className="custdash-browse-btn">
-              <span>Browse Services</span>
-              <ArrowRight size={17} />
-            </Link>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <NotificationBell />
+              <Link to="/" className="custdash-browse-btn">
+                <span>Browse Services</span>
+                <ArrowRight size={17} />
+              </Link>
+            </div>
           </section>
 
           {/* Email Verification Banner for unverified customers */}

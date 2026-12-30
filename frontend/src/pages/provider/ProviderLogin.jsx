@@ -77,7 +77,7 @@ export default function ProviderLogin() {
       const res = await requestPasswordReset(forgotEmail.trim());
       setForgotMessage(
         res?.message ||
-          "If an account exists for this email, a password reset link has been sent."
+        "If an account exists for this email, a password reset link has been sent."
       );
     } catch (error) {
       setForgotError(
@@ -175,9 +175,7 @@ export default function ProviderLogin() {
             Forgot Password?
           </Link>
 
-          <Link to="/login" className="pa-customer-pill">
-            Customer Login
-          </Link>
+
         </div>
 
         <button type="submit" className="pa-submit-btn" disabled={isSubmitting}>

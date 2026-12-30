@@ -7,6 +7,7 @@ import CuratedProvider from "../models/curatedProvider.js";
 import {
   CATALOGUE_IMAGE_FILENAME_REGEX,
   getCatalogueImageDir,
+  getStoredCatalogueImageFromMongo,
   removeStoredCatalogueImage,
   storeCatalogueImage,
 } from "../utils/catalogueImageStorage.js";
@@ -1315,8 +1316,19 @@ export const serveCatalogueImage = async (req, res) => {
   const filePath = path.resolve(getCatalogueImageDir(), filename);
   res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
   res.setHeader("Cache-Control", "public, max-age=86400");
-  return res.sendFile(filePath, (err) => {
-    if (err && !res.headersSent) {
+  return res.sendFile(filePath, async (err) => {
+    if (!err || res.headersSent) return;
+    try {
+      const stored = await getStoredCatalogueImageFromMongo(filename);
+      if (stored && !res.headersSent) {
+        res.setHeader("Content-Type", stored.mimeType || "application/octet-stream");
+        res.status(200).send(stored.buffer);
+        return;
+      }
+    } catch {
+      // Fall through to 404 response.
+    }
+    if (!res.headersSent) {
       res.status(404).json({ success: false, message: "Image not found." });
     }
   });

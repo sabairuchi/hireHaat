@@ -257,6 +257,9 @@ export const uploadProviderDocument = async (req, res) => {
     return res.status(201).json({ success: true, message: "Document uploaded successfully.", data: safeDocumentMetadata(document) });
   } catch (error) {
     const status = error.status ?? 500;
+    if (status >= 500) {
+      console.error("[uploadProviderDocument]", error?.code || error?.name, error?.message);
+    }
     const message = status < 500 ? error.message : "Unable to store document.";
     return res.status(status).json({ success: false, message });
   }

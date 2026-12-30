@@ -159,6 +159,7 @@ export const createProviderOffering = async (req, res) => {
         message: "You have already created an offering for this service.",
       });
     }
+    console.error("[createProviderOffering]", err?.code || err?.name, err?.message);
     return res.status(500).json({
       success: false,
       message: "Unable to create service offering.",

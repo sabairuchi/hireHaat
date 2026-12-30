@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AlertCircle, CheckCircle2, Edit3, Eye, EyeOff, Plus, Upload, X } from "lucide-react";
 import { extractApiErrorMessage } from "../../services/apiClient";
 import { fetchPublicCatalogue, resolveCatalogueImageUrl } from "../../services/catalogueService";
@@ -8,6 +9,7 @@ import {
   toggleProviderOfferingStatus,
   updateProviderOffering,
 } from "../../services/providerService";
+import "./ProviderOfferingsSection.css";
 
 export default function ProviderOfferingsSection() {
   const [offerings, setOfferings] = useState([]);
@@ -230,113 +232,120 @@ export default function ProviderOfferingsSection() {
         </div>
       )}
 
-      {modalOpen && (
-        <div className="adash-modal-backdrop" role="dialog" aria-modal="true">
-          <div className="adash-modal" style={{ maxWidth: 540 }}>
-            <div className="adash-modal-head">
-              <h2>{editingOffering ? "Edit Service Offering" : "Add Service Offering"}</h2>
-              <button
-                type="button"
-                className="adash-btn-secondary"
-                onClick={() => setModalOpen(false)}
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <form onSubmit={handleSave}>
-              <div className="adash-modal-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                {!editingOffering && (
-                  <div className="adash-field">
-                    <label htmlFor="off-service">Catalogue Service *</label>
-                    <select
-                      id="off-service"
-                      value={serviceId}
-                      onChange={(e) => {
-                        setServiceId(e.target.value);
-                        setSelectedVariants([]);
-                      }}
-                      required
-                    >
-                      {catalogueServices.map((s) => (
-                        <option key={s._id} value={s._id}>
-                          {s.name} ({s.category})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                {selectedCatalogueService?.variants?.length > 0 && (
-                  <div className="adash-field">
-                    <label>Supported Variants</label>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      {selectedCatalogueService.variants.map((v) => {
-                        const checked = selectedVariants.includes(v);
-                        return (
-                          <button
-                            key={v}
-                            type="button"
-                            onClick={() =>
-                              setSelectedVariants((prev) =>
-                                checked ? prev.filter((x) => x !== v) : [...prev, v]
-                              )
-                            }
-                            style={{
-                              padding: "5px 11px",
-                              borderRadius: 999,
-                              border: `1px solid ${checked ? "#111" : "#d4d4d8"}`,
-                              background: checked ? "#facc15" : "#fff",
-                              fontSize: 12.5,
-                              fontWeight: checked ? 700 : 500,
-                              cursor: "pointer",
-                            }}
-                          >
-                            {v}
-                          </button>
-                        );
-                      })}
+      {modalOpen &&
+        createPortal(
+          <div
+            className="po-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="po-modal-title"
+            onClick={() => setModalOpen(false)}
+          >
+            <div className="po-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="po-modal-head">
+                <h2 id="po-modal-title">
+                  {editingOffering ? "Edit Service Offering" : "Add Service Offering"}
+                </h2>
+                <button
+                  type="button"
+                  className="po-modal-close"
+                  onClick={() => setModalOpen(false)}
+                  aria-label="Close modal"
+                >
+                  <X size={17} />
+                </button>
+              </div>
+              <form className="po-modal-form" onSubmit={handleSave}>
+                <div className="po-modal-body">
+                  {!editingOffering && (
+                    <div className="po-field">
+                      <label htmlFor="off-service">Catalogue Service *</label>
+                      <select
+                        id="off-service"
+                        value={serviceId}
+                        onChange={(e) => {
+                          setServiceId(e.target.value);
+                          setSelectedVariants([]);
+                        }}
+                        required
+                      >
+                        {catalogueServices.map((s) => (
+                          <option key={s._id} value={s._id}>
+                            {s.name} ({s.category})
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                <div className="adash-field">
-                  <label htmlFor="off-desc">Offering Description</label>
-                  <textarea
-                    id="off-desc"
-                    rows={3}
-                    maxLength={1000}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe your experience and approach for this service..."
-                  />
-                </div>
+                  {selectedCatalogueService?.variants?.length > 0 && (
+                    <div className="po-field">
+                      <label>Supported Variants</label>
+                      <div className="po-variants-row">
+                        {selectedCatalogueService.variants.map((v) => {
+                          const checked = selectedVariants.includes(v);
+                          return (
+                            <button
+                              key={v}
+                              type="button"
+                              className={`po-variant-chip ${checked ? "is-selected" : ""}`}
+                              onClick={() =>
+                                setSelectedVariants((prev) =>
+                                  checked ? prev.filter((x) => x !== v) : [...prev, v]
+                                )
+                              }
+                            >
+                              {v}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
-                <div className="adash-field">
-                  <label>Offering Image (JPEG, PNG, WebP • Max 5 MB)</label>
-                  <label className="adash-btn-secondary" style={{ cursor: "pointer", width: "fit-content" }}>
-                    <Upload size={15} />
-                    <span>{file ? file.name : "Choose Image"}</span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={(e) => setFile(e.target.files?.[0] || null)}
-                      style={{ display: "none" }}
+                  <div className="po-field">
+                    <label htmlFor="off-desc">Offering Description</label>
+                    <textarea
+                      id="off-desc"
+                      rows={3}
+                      maxLength={1000}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Describe your experience and approach for this service..."
                     />
-                  </label>
+                  </div>
+
+                  <div className="po-field">
+                    <label>Offering Image (JPEG, PNG, WebP • Max 5 MB)</label>
+                    <label className="po-upload-trigger">
+                      <Upload size={15} />
+                      <span>{file ? file.name : "Choose Image"}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => setFile(e.target.files?.[0] || null)}
+                        style={{ display: "none" }}
+                      />
+                    </label>
+                  </div>
                 </div>
-              </div>
-              <div className="adash-modal-foot">
-                <button type="button" className="adash-btn-secondary" onClick={() => setModalOpen(false)}>
-                  Cancel
-                </button>
-                <button type="submit" className="adash-btn-yellow" disabled={saving}>
-                  {saving ? "Saving..." : "Save Offering"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                <div className="po-modal-foot">
+                  <button
+                    type="button"
+                    className="po-btn-secondary"
+                    onClick={() => setModalOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="po-btn-primary" disabled={saving}>
+                    {saving ? "Saving..." : "Save Offering"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </section>
   );
 }

@@ -254,9 +254,6 @@ export default function ProviderRegister() {
                 Login
               </Link>
             </p>
-            <Link to="/login" className="pa-customer-pill">
-              Customer Login
-            </Link>
           </div>
         </>
       )}

@@ -174,8 +174,6 @@ export default function ProviderLogin() {
           >
             Forgot Password?
           </Link>
-
-
         </div>
 
         <button type="submit" className="pa-submit-btn" disabled={isSubmitting}>
